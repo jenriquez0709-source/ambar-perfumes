@@ -1,10 +1,12 @@
-# Ámbar · Casa de Perfumes
+# Ámbar · Perfumería en línea
 
-Tienda de perfumes con base de datos **no relacional (NoSQL) en la nube**: MongoDB Atlas.
+Tienda en línea de perfumes de marca (Chanel, Dior, Carolina Herrera, Versace…) con base de datos **no relacional (NoSQL) en la nube**: MongoDB Atlas.
+El cliente arma su carrito y elige **envío a domicilio** o **recoger en tienda**, y después puede **rastrear su pedido** con su folio y teléfono.
+Precios de ejemplo para un proyecto escolar; las marcas pertenecen a sus dueños.
 La página se publica en Netlify, y un servidor (Netlify Function) es el único que habla con la base de datos.
 
 ```
-Capa 1 · Pantalla        public/index.html             (tienda, crea tu fragancia, carrito, panel)
+Capa 1 · Pantalla        public/index.html             (tienda, carrito, rastreo, panel)
 Capa 2 · Servidor        netlify/functions/api.mjs     (permisos, precios, cifrado, bitácora)
 Capa 3 · Nube            MongoDB Atlas                 (colecciones y validación)
 ```
@@ -13,14 +15,14 @@ Capa 3 · Nube            MongoDB Atlas                 (colecciones y validaci�
 
 | Colección | Qué guarda |
 |---|---|
-| productos | Cada perfume con sus presentaciones, precios y existencias. No todos tienen los mismos campos (edición limitada, tester). |
-| pedidos | El pedido completo en un solo documento: artículos, fórmula personalizada, entrega, total, pagado y saldo. |
+| productos | Cada perfume de marca con su concentración, género, familia olfativa, notas, presentaciones, precios y existencias. |
+| pedidos | El pedido completo en un solo documento: artículos, entrega (envío con dirección cifrada o recoger en tienda), forma de pago, subtotal, envío, total, saldo e historial de estados. |
 | clientes | Nombre, teléfono cifrado con AES-256, huella del teléfono para buscarlo e historial de folios. |
 | usuarios | Personal de la tienda con contraseña protegida (scrypt). |
 | contadores | Folios consecutivos (AMB-260001, AMB-260002…). |
 | bitacora | Quién hizo cada cambio, en qué colección, qué cambió y a qué hora. |
 
-Reglas que cumple el sistema: montos en centavos enteros, no se vende sin stock (operación atómica), la fórmula debe sumar 100%, no se entrega con saldo pendiente, bloqueo de edición simultánea (campo `version`), y un esquema `$jsonSchema` en MongoDB que rechaza pedidos inválidos.
+Reglas que cumple el sistema: montos en centavos enteros, no se vende sin stock (operación atómica), envío de $99 gratis desde $1,500 calculado en el servidor, "Listo para recoger" solo en pedidos de tienda y "Enviado" solo en pedidos con envío, no se entrega sin registrar el pago, bloqueo de edición simultánea (campo `version`), y un esquema `$jsonSchema` en MongoDB que rechaza pedidos inválidos.
 
 ---
 
@@ -82,9 +84,10 @@ Los errores del servidor se ven en Netlify → *Logs* → *Functions* → `api`.
 | Método | Ruta | Quién | Qué hace |
 |---|---|---|---|
 | GET | /api/salud | todos | Prueba la conexión con Atlas |
-| GET | /api/productos | todos | Lista el catálogo (lo crea si está vacío) |
+| GET | /api/tienda | todos | Catálogo, costo de envío y datos de la sucursal (crea el catálogo si no existe) |
 | POST | /api/pedidos | todos | Crea un pedido en una transacción: resta stock, registra cliente, folio y bitácora |
-| GET | /api/panel | personal (contraseña) | Pedidos, colecciones y bitácora |
+| POST | /api/rastreo | todos | Estado de un pedido con folio + teléfono |
+| GET | /api/panel | personal (contraseña) | Pedidos con teléfono y dirección descifrados, colecciones y bitácora |
 | PATCH | /api/pedidos/:folio | personal (contraseña) | Cambia el estado (con bloqueo por versión) |
-| POST | /api/pedidos/:folio/liquidar | personal (contraseña) | Liquida el saldo |
-| POST | /api/reiniciar | personal (contraseña) | Borra todo y vuelve a cargar los datos de ejemplo |
+| POST | /api/pedidos/:folio/pago | personal (contraseña) | Registra el pago del pedido |
+| POST | /api/reiniciar | personal (contraseña) | Borra todo y vuelve a cargar el catálogo de ejemplo |
