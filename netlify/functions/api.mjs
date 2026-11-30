@@ -273,6 +273,27 @@ async function registrarPago(db, usuario, id) {
   await log(db, undefined, usuario, 'pedidos', 'update', id, 'pago registrado ' + pesos(p.saldo_centavos) + ' (' + p.pago.metodo.replace(/_/g, ' ') + ')');
 }
 
+// El cliente puede cancelar su propio pedido mientras no esté listo ni enviado.
+const CANCELABLE = ['Recibido', 'Preparando'];
+async function cancelarPorCliente(db, client, ses, id) {
+  const session = client.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const p = await db.collection('pedidos').findOne({ _id: id, cliente_id: ses.id }, { session });
+      if (!p) throw new Rechazo('Pedido no encontrado', 404);
+      if (!CANCELABLE.includes(p.estado)) throw new Rechazo('Este pedido ya no se puede cancelar porque está ' + p.estado.toLowerCase());
+      const r = await db.collection('pedidos').updateOne({ _id: id, estado: p.estado },
+        { $set: { estado: 'Cancelado', cancelado_por: 'cliente' }, $push: { historial_estados: { estado: 'Cancelado', fecha: ahora(), usuario: ses.id } }, $inc: { version: 1 } }, { session });
+      if (!r.matchedCount) throw new Rechazo('El pedido cambió. Actualiza la página.', 409);
+      for (const i of p.items) {
+        await db.collection('productos').updateOne({ _id: i.producto_id, 'variantes.ml': i.ml }, { $inc: { 'variantes.$.stock': i.cantidad } }, { session });
+        await log(db, session, ses.id, 'productos', 'update', i.producto_id, 'stock devuelto +' + i.cantidad);
+      }
+      await log(db, session, ses.id, 'pedidos', 'update', id, 'estado: ' + p.estado + ' → Cancelado (por el cliente)');
+    });
+  } finally { await session.endSession(); }
+}
+
 // Solo el administrador cambia precios y existencias.
 async function editarProducto(db, usuario, id, body) {
   const ml = Number(body.ml);
@@ -349,6 +370,7 @@ export default async (req) => {
 
     // Cliente
     if (m === 'POST' && r0 === 'pedidos' && ruta.length === 1) { const s = exigir(req, 'cliente'); return json(await crearPedido(db, client, s, await req.json()), 201); }
+    if (m === 'POST' && r0 === 'mis-pedidos' && ruta[2] === 'cancelar') { const s = exigir(req, 'cliente'); await cancelarPorCliente(db, client, s, ruta[1]); return json({ ok: true }); }
     if (m === 'GET' && r0 === 'mis-pedidos') { const s = exigir(req, 'cliente'); const l = await db.collection('pedidos').find({ cliente_id: s.id }).sort({ creado: -1 }).toArray(); return json(l.map(vistaCliente)); }
 
     // Empleado y administrador
