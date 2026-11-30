@@ -209,7 +209,7 @@ function vTienda(){const generos=['Todos','Mujer','Hombre','Unisex'],marcas=['To
   (cargando?'<p class="empty">Cargando el catálogo desde la nube…</p>':errorCarga?'<p class="empty">No se pudo leer la base de datos: '+esc(errorCarga)+'. <button class="btn sm line" data-act="recargar">Reintentar</button></p>':
   '<div class="filters"><div class="chips">'+generos.map(g=>'<button data-gen="'+g+'" aria-pressed="'+(g===genero)+'">'+g+'</button>').join('')+'</div>'+
   '<div class="two"><div><label for="fm">Marca</label><select id="fm">'+marcas.map(m=>'<option'+(m===marca?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></div><div><label for="fq">Buscar</label><input id="fq" type="search" placeholder="Nombre, marca o nota" value="'+esc(buscar)+'"></div></div></div>'+
-  '<div id="tarjetas">'+tarjetas()+'</div><p class="notes" style="margin-top:18px">Precios de ejemplo para un proyecto escolar.</p>')+'</section>'}
+  '<div id="tarjetas">'+tarjetas()+'</div>')+'</section>'}
 
 function vCarrito(){if(ultimo)return vListo();
   if(!cart.length)return '<section class="wrap sec"><h2>Tu carrito</h2><p class="empty">Todavía no agregas perfumes. <a href="#tienda">Ver el catálogo</a></p></section>';
