@@ -283,9 +283,9 @@ function vListo(){const p=ultimo,t=p.entrega.tipo==='tienda';
 
 function vEntrar(){const reg=modoCliente==='registro';
   return '<section class="wrap sec"><div class="entrar">'+
-  ('<form class="panel" id="fcliente" novalidate><h3>'+(reg?'Crea tu cuenta':'Inicia sesión')+'</h3>'+(reg?'':'<p class="notes">Clientes y personal de la tienda entran aquí. Te llevamos a tu sección según tu cuenta.</p>')+
+  ('<form class="panel" id="fcliente" novalidate><h3>'+(reg?'Crea tu cuenta':'Inicia sesión')+'</h3>'+
     (reg?'<label for="rn">Nombre completo</label><input id="rn" autocomplete="name"><label for="rt">Teléfono (10 dígitos)</label><input id="rt" inputmode="tel" autocomplete="tel">':'')+
-    '<label for="rc">Correo</label><input id="rc" type="'+(reg?'email':'text')+'" autocomplete="'+(reg?'email':'username')+'" autocapitalize="none"><label for="rp">Contraseña'+(reg?' (mínimo 6 caracteres)':'')+'</label><input id="rp" type="password" autocomplete="'+(reg?'new-password':'current-password')+'">'+
+    '<label for="rc">'+(reg?'Correo':'Correo o nombre')+'</label><input id="rc" type="'+(reg?'email':'text')+'" autocomplete="'+(reg?'email':'username')+'" autocapitalize="none"><label for="rp">Contraseña'+(reg?' (mínimo 6 caracteres)':'')+'</label><input id="rp" type="password" autocomplete="'+(reg?'new-password':'current-password')+'">'+
     '<p style="margin-top:18px"><button class="btn gold" type="submit">'+(reg?'Crear cuenta':'Entrar')+'</button></p><p class="notes" style="margin-top:12px">'+(reg?'¿Ya tienes cuenta? <button type="button" class="link" data-cli="login">Inicia sesión</button>':'¿Eres cliente nuevo? <button type="button" class="link" data-cli="registro">Crea tu cuenta</button>')+'</p></form>')+
   '</div></section>'}
 
