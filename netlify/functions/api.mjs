@@ -1,6 +1,6 @@
 // API de Ámbar · Perfumería en línea
-// Capa 02 (servidor): revisa permisos, calcula precios, envío y saldos, cifra datos
-// y guarda todo en MongoDB Atlas (capa 03, base de datos NoSQL en la nube).
+// Capa 02 (servidor): inicia sesiones, revisa el rol en cada acción, calcula precios,
+// envío y saldos, cifra datos y guarda todo en MongoDB Atlas (capa 03, NoSQL en la nube).
 import { MongoClient } from 'mongodb';
 import crypto from 'node:crypto';
 
@@ -13,10 +13,10 @@ function getDb() {
   return clientPromise.then(c => ({ client: c, db: c.db(process.env.MONGODB_DB || 'ambar') }));
 }
 
-const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 class Rechazo extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 
-// ---------- Seguridad: cifrado AES-256-GCM, huella HMAC-SHA256, contraseñas scrypt ----------
+// ---------- Seguridad: AES-256-GCM, huella HMAC, contraseñas scrypt y sesiones firmadas ----------
 function clave() {
   const k = process.env.CLAVE_CIFRADO || '';
   if (!/^[0-9a-fA-F]{64}$/.test(k)) throw new Error('CLAVE_CIFRADO debe tener 64 caracteres hexadecimales');
@@ -37,10 +37,37 @@ function descifrar(valor) {
   } catch { return null; }
 }
 const huella = tel => 'hmac:' + crypto.createHmac('sha256', clave()).update(String(tel).replace(/\D/g, '')).digest('hex').slice(0, 24);
-const hashPass = p => { const s = crypto.randomBytes(16).toString('hex'); return 'scrypt:' + s + ':' + crypto.scryptSync(p, s, 32).toString('hex'); };
+const hashPass = p => { const s = crypto.randomBytes(16).toString('hex'); return 'scrypt:' + s + ':' + crypto.scryptSync(String(p), s, 32).toString('hex'); };
+function verificarPass(p, guardado) {
+  const [tipo, sal, hash] = String(guardado || '').split(':');
+  if (tipo !== 'scrypt' || !sal || !hash) return false;
+  const a = crypto.scryptSync(String(p), sal, 32), b = Buffer.from(hash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const iguales = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const firmaKey = () => crypto.createHmac('sha256', clave()).update('sesiones-ambar').digest();
+function crearToken(datos, horas) {
+  const cuerpo = Buffer.from(JSON.stringify({ ...datos, exp: Date.now() + horas * 3600e3 })).toString('base64url');
+  return cuerpo + '.' + crypto.createHmac('sha256', firmaKey()).update(cuerpo).digest('base64url');
+}
+function leerToken(req) {
+  const t = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const [cuerpo, firma] = t.split('.');
+  if (!cuerpo || !firma) return null;
+  const esperada = crypto.createHmac('sha256', firmaKey()).update(cuerpo).digest('base64url');
+  if (!iguales(firma, esperada)) return null;
+  try { const d = JSON.parse(Buffer.from(cuerpo, 'base64url').toString()); return d.exp > Date.now() ? d : null; } catch { return null; }
+}
+// Permisos: el servidor decide qué puede hacer cada rol.
+function exigir(req, ...roles) {
+  const s = leerToken(req);
+  if (!s) throw new Rechazo('Inicia sesión para continuar', 401);
+  if (!roles.includes(s.rol)) throw new Rechazo('Tu cuenta no tiene permiso para esta acción', 403);
+  return s;
+}
 
-// ---------- Catálogo (precios de ejemplo en pesos mexicanos, guardados en centavos) ----------
-const VERSION_CATALOGO = 2;
+// ---------- Catálogo (precios en pesos mexicanos, guardados en centavos) ----------
+const VERSION_CATALOGO = 3;
 const P = (_id, marca, nombre, concentracion, genero, familia, notas, color, forma, v, extra = {}) =>
   ({ _id, marca, nombre, concentracion, genero, familia, notas, color, forma, variantes: v.map(([ml, p, stock]) => ({ ml, precio_centavos: p, stock })), ...extra });
 const PRODUCTOS = [
@@ -62,7 +89,9 @@ const ENVIO_GRATIS_DESDE = 150000;
 const SUCURSAL = { nombre: 'Ámbar · Sucursal Centro', direccion: 'Av. Madero 45, Centro, CDMX', horario: 'Lunes a sábado de 10:00 a 20:00' };
 const PAGOS = { tienda: ['pago_en_tienda', 'transferencia'], envio: ['contra_entrega', 'transferencia'] };
 const ESTADOS = ['Recibido', 'Preparando', 'Listo para recoger', 'Enviado', 'Entregado', 'Cancelado'];
-const USUARIOS = [['elena.duena', 'Elena', 'Dueña'], ['sofia.ventas', 'Sofía', 'Ventas']];
+// Personal: cada rol tiene su propia contraseña (variables de entorno en Netlify).
+const USUARIOS = [['administrador', 'Administrador', 'admin'], ['empleado', 'Empleado', 'empleado']];
+const PASS_DE = { admin: () => process.env.ADMIN_PIN, empleado: () => process.env.EMPLEADO_PASS };
 
 // Regla en la propia base de datos: MongoDB rechaza pedidos que no cumplan este esquema.
 const ESQUEMA_PEDIDOS = {
@@ -81,8 +110,9 @@ const ESQUEMA_PEDIDOS = {
 };
 
 const ahora = () => new Date();
-const fechaMx = d => d.toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'medium' });
+const fechaMx = d => new Date(d).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' });
 const pesos = c => '$' + (c / 100).toLocaleString('es-MX', { minimumFractionDigits: 2 });
+const txt = (v, n) => String(v ?? '').trim().slice(0, n);
 async function log(db, session, usuario, coleccion, accion, documento, cambios) {
   await db.collection('bitacora').insertOne({ fecha: ahora(), usuario, coleccion, accion, documento, cambios }, { session });
 }
@@ -93,15 +123,18 @@ async function sembrar(db) {
   }
   await db.createCollection('pedidos', { validator: ESQUEMA_PEDIDOS, validationAction: 'error' });
   await db.collection('productos').insertMany(PRODUCTOS);
-  await db.collection('usuarios').insertMany(USUARIOS.map(([_id, nombre, rol]) => ({ _id, nombre, rol, contrasena: hashPass(process.env.ADMIN_PIN || 'cambiar') })));
+  await db.collection('usuarios').insertMany(USUARIOS.map(([_id, nombre, rol]) => ({ _id, nombre, rol, contrasena: hashPass(PASS_DE[rol]() || 'sin-configurar') })));
   await db.collection('contadores').insertMany([
     { _id: 'pedidos', anio: new Date().getFullYear(), prefijo: 'AMB', ultimo: 0 },
+    { _id: 'clientes', ultimo: 0 },
     { _id: 'catalogo', version: VERSION_CATALOGO },
   ]);
   await db.collection('clientes').createIndex({ huella_telefono: 1 }, { unique: true });
+  await db.collection('clientes').createIndex({ correo: 1 }, { unique: true, partialFilterExpression: { correo: { $type: 'string' } } });
+  await db.collection('pedidos').createIndex({ cliente_id: 1, creado: -1 });
   await db.collection('pedidos').createIndex({ estado: 1, creado: -1 });
   await db.collection('productos').createIndex({ marca: 1, genero: 1 });
-  await db.collection('bitacora').createIndex({ fecha: -1 });
+  await db.collection('bitacora').createIndex({ usuario: 1, fecha: -1 });
   await log(db, undefined, 'sistema', 'productos', 'insert', PRODUCTOS.length + ' productos', 'Catálogo de marcas cargado');
 }
 async function asegurarCatalogo(db) {
@@ -109,25 +142,43 @@ async function asegurarCatalogo(db) {
   if (!v || v.version !== VERSION_CATALOGO) await sembrar(db);
 }
 
-// ---------- Permisos ----------
-function personal(req) {
-  const pin = req.headers.get('x-admin-pin');
-  if (!process.env.ADMIN_PIN || pin !== process.env.ADMIN_PIN) throw new Rechazo('Contraseña incorrecta', 401);
-  const u = req.headers.get('x-usuario');
-  if (!USUARIOS.some(x => x[0] === u)) throw new Rechazo('Usuario no válido', 401);
-  return u;
+// ---------- Cuentas y sesiones ----------
+const perfilCliente = c => ({ rol: 'cliente', id: c._id, nombre: c.nombre, correo: c.correo });
+async function registrar(db, body) {
+  const nombre = txt(body.nombre, 80), correo = txt(body.correo, 120).toLowerCase(), tel = String(body.telefono || '').replace(/\D/g, ''), pass = String(body.contrasena || '');
+  if (!nombre) throw new Rechazo('Escribe tu nombre');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) throw new Rechazo('Escribe un correo válido');
+  if (tel.length !== 10) throw new Rechazo('El teléfono debe tener 10 dígitos');
+  if (pass.length < 6) throw new Rechazo('La contraseña debe tener al menos 6 caracteres');
+  if (await db.collection('clientes').findOne({ correo })) throw new Rechazo('Ya existe una cuenta con ese correo. Inicia sesión.', 409);
+  if (await db.collection('clientes').findOne({ huella_telefono: huella(tel) })) throw new Rechazo('Ya existe una cuenta con ese teléfono', 409);
+  const n = await db.collection('contadores').findOneAndUpdate({ _id: 'clientes' }, { $inc: { ultimo: 1 } }, { returnDocument: 'after', upsert: true });
+  const c = { _id: 'CL-' + String(n.ultimo).padStart(3, '0'), nombre, correo, telefono_cifrado: cifrar(tel), huella_telefono: huella(tel), contrasena: hashPass(pass), historial: [], creado: ahora() };
+  await db.collection('clientes').insertOne(c);
+  await log(db, undefined, c._id, 'clientes', 'insert', c._id, 'Cuenta de cliente creada');
+  return { token: crearToken(perfilCliente(c), 24 * 30), perfil: perfilCliente(c) };
+}
+async function login(db, body) {
+  if (body.tipo === 'personal') {
+    const u = USUARIOS.find(x => x[0] === body.usuario);
+    const esperada = u && PASS_DE[u[2]]();
+    if (!u || !esperada || !iguales(body.contrasena || '', esperada)) throw new Rechazo('Usuario o contraseña incorrectos', 401);
+    const perfil = { rol: u[2], id: u[0], nombre: u[1] };
+    await log(db, undefined, u[0], 'usuarios', 'login', u[0], 'Inicio de sesión (' + (u[2] === 'admin' ? 'administrador' : 'empleado') + ')');
+    return { token: crearToken(perfil, 10), perfil };
+  }
+  const correo = txt(body.correo, 120).toLowerCase();
+  const c = await db.collection('clientes').findOne({ correo });
+  if (!c || !verificarPass(body.contrasena, c.contrasena)) throw new Rechazo('Correo o contraseña incorrectos', 401);
+  return { token: crearToken(perfilCliente(c), 24 * 30), perfil: perfilCliente(c) };
 }
 
 // ---------- Pedidos ----------
-const txt = (v, n) => String(v ?? '').trim().slice(0, n);
-async function crearPedido(db, client, body) {
-  const nombre = txt(body?.cliente?.nombre, 80);
-  const tel = String(body?.cliente?.telefono || '').replace(/\D/g, '');
-  const correo = txt(body?.cliente?.correo, 120) || null;
+async function crearPedido(db, client, ses, body) {
+  const cl = await db.collection('clientes').findOne({ _id: ses.id });
+  if (!cl) throw new Rechazo('Tu cuenta ya no existe. Inicia sesión de nuevo.', 401);
   const tipo = body?.entrega?.tipo === 'envio' ? 'envio' : 'tienda';
   const metodo = String(body?.pago || '');
-  if (!nombre) throw new Rechazo('Falta el nombre');
-  if (tel.length !== 10) throw new Rechazo('El teléfono debe tener 10 dígitos');
   if (!PAGOS[tipo].includes(metodo)) throw new Rechazo('Elige una forma de pago válida para ' + (tipo === 'envio' ? 'envío' : 'recoger en tienda'));
   let direccion = null;
   if (tipo === 'envio') {
@@ -155,37 +206,34 @@ async function crearPedido(db, client, body) {
         if (!r) throw new Rechazo('No hay suficientes piezas de ' + i.producto_id + ' ' + ml + ' ml');
         const v = r.variantes.find(x => x.ml === ml);
         items.push({ producto_id: r._id, marca: r.marca, nombre: r.nombre, concentracion: r.concentracion, ml, cantidad, precio_centavos: v.precio_centavos });
-        await log(db, session, 'cliente-web', 'productos', 'update', r._id, 'stock ' + ml + ' ml: ' + (v.stock + cantidad) + ' → ' + v.stock);
+        await log(db, session, cl._id, 'productos', 'update', r._id, 'stock ' + ml + ' ml: ' + (v.stock + cantidad) + ' → ' + v.stock);
       }
       const c = await db.collection('contadores').findOneAndUpdate({ _id: 'pedidos' }, { $inc: { ultimo: 1 } }, { session, returnDocument: 'after', upsert: true });
       folio = (c.prefijo || 'AMB') + '-' + String(c.anio || 2026).slice(2) + String(c.ultimo).padStart(4, '0');
-
-      const h = huella(tel);
-      let cl = await db.collection('clientes').findOne({ huella_telefono: h }, { session });
-      if (!cl) {
-        const n = await db.collection('clientes').countDocuments({}, { session });
-        cl = { _id: 'CL-' + String(n + 1).padStart(3, '0'), nombre, correo, telefono_cifrado: cifrar(tel), huella_telefono: h, historial: [] };
-        await db.collection('clientes').insertOne(cl, { session });
-        await log(db, session, 'cliente-web', 'clientes', 'insert', cl._id, 'Cliente nuevo registrado');
-      } else {
-        await log(db, session, 'cliente-web', 'clientes', 'update', cl._id, 'historial += ' + folio);
-      }
       await db.collection('clientes').updateOne({ _id: cl._id }, { $push: { historial: folio } }, { session });
-
       const subtotal = items.reduce((a, x) => a + x.precio_centavos * x.cantidad, 0);
       const envio = tipo === 'envio' && subtotal < ENVIO_GRATIS_DESDE ? ENVIO_CENTAVOS : 0;
       const total = subtotal + envio;
       await db.collection('pedidos').insertOne({
-        _id: folio, cliente_id: cl._id, cliente_nombre: nombre, telefono_cifrado: cifrar(tel), huella_telefono: h, items,
+        _id: folio, cliente_id: cl._id, cliente_nombre: cl.nombre, telefono_cifrado: cl.telefono_cifrado, items,
         entrega: tipo === 'envio' ? { tipo, direccion_cifrada: cifrar(JSON.stringify(direccion)) } : { tipo, sucursal: SUCURSAL.nombre },
         pago: { metodo, estado: 'pendiente' },
         subtotal_centavos: subtotal, envio_centavos: envio, total_centavos: total, pagado_centavos: 0, saldo_centavos: total,
         estado: 'Recibido', historial_estados: [{ estado: 'Recibido', fecha: ahora() }], creado: ahora(), version: 1,
       }, { session });
-      await log(db, session, 'cliente-web', 'pedidos', 'insert', folio, 'Pedido en línea · ' + (tipo === 'envio' ? 'envío a domicilio' : 'recoger en tienda') + ' · total ' + pesos(total));
+      await log(db, session, cl._id, 'pedidos', 'insert', folio, 'Pedido en línea · ' + (tipo === 'envio' ? 'envío a domicilio' : 'recoger en tienda') + ' · total ' + pesos(total));
     });
   } finally { await session.endSession(); }
-  return db.collection('pedidos').findOne({ _id: folio }, { projection: { telefono_cifrado: 0, huella_telefono: 0 } });
+  return db.collection('pedidos').findOne({ _id: folio }, { projection: { telefono_cifrado: 0 } });
+}
+
+const vistaCliente = p => ({ _id: p._id, estado: p.estado, historial_estados: p.historial_estados, entrega: p.entrega.tipo === 'tienda' ? { tipo: 'tienda', sucursal: SUCURSAL } : { tipo: 'envio' },
+  items: p.items, subtotal_centavos: p.subtotal_centavos, envio_centavos: p.envio_centavos, total_centavos: p.total_centavos, saldo_centavos: p.saldo_centavos, pago: p.pago, creado: p.creado });
+function vistaPersonal(p) {
+  let dir = null;
+  if (p.entrega?.direccion_cifrada) { try { dir = JSON.parse(descifrar(p.entrega.direccion_cifrada)); } catch { dir = null; } }
+  const { telefono_cifrado, ...resto } = p;
+  return { ...resto, telefono: descifrar(telefono_cifrado), direccion: dir };
 }
 
 async function cambiarEstado(db, client, usuario, id, nuevo, versionCliente) {
@@ -202,7 +250,7 @@ async function cambiarEstado(db, client, usuario, id, nuevo, versionCliente) {
       // Bloqueo de edición simultánea: solo actualiza si nadie cambió el pedido antes.
       const r = await db.collection('pedidos').updateOne({ _id: id, version: Number(versionCliente) },
         { $set: { estado: nuevo }, $push: { historial_estados: { estado: nuevo, fecha: ahora(), usuario } }, $inc: { version: 1 } }, { session });
-      if (!r.matchedCount) throw new Rechazo('Otra persona modificó este pedido. Actualiza el panel.', 409);
+      if (!r.matchedCount) throw new Rechazo('Otra persona modificó este pedido. Actualiza la lista.', 409);
       if (nuevo === 'Cancelado') {
         for (const i of p.items) {
           await db.collection('productos').updateOne({ _id: i.producto_id, 'variantes.ml': i.ml }, { $inc: { 'variantes.$.stock': i.cantidad } }, { session });
@@ -223,66 +271,106 @@ async function registrarPago(db, usuario, id) {
   await log(db, undefined, usuario, 'pedidos', 'update', id, 'pago registrado ' + pesos(p.saldo_centavos) + ' (' + p.pago.metodo.replace(/_/g, ' ') + ')');
 }
 
-async function rastrear(db, folio, tel) {
-  const p = await db.collection('pedidos').findOne({ _id: String(folio).trim().toUpperCase() });
-  if (!p || p.huella_telefono !== huella(tel)) throw new Rechazo('No encontramos un pedido con ese folio y teléfono', 404);
-  return {
-    _id: p._id, cliente_nombre: p.cliente_nombre, estado: p.estado, historial_estados: p.historial_estados,
-    entrega: p.entrega.tipo === 'tienda' ? { tipo: 'tienda', sucursal: SUCURSAL } : { tipo: 'envio' },
-    items: p.items, total_centavos: p.total_centavos, saldo_centavos: p.saldo_centavos, pago: p.pago, creado: p.creado,
-  };
+// Solo el administrador cambia precios y existencias.
+async function editarProducto(db, usuario, id, body) {
+  const ml = Number(body.ml);
+  const p = await db.collection('productos').findOne({ _id: id });
+  const v = p && p.variantes.find(x => x.ml === ml);
+  if (!v) throw new Rechazo('Presentación no encontrada', 404);
+  const cambios = {}, texto = [];
+  if (body.stock !== undefined) {
+    const s = Number(body.stock);
+    if (!Number.isInteger(s) || s < 0 || s > 999) throw new Rechazo('Las existencias deben ser un número entero de 0 a 999');
+    cambios['variantes.$.stock'] = s; texto.push('stock ' + ml + ' ml: ' + v.stock + ' → ' + s);
+  }
+  if (body.precio_centavos !== undefined) {
+    const c = Number(body.precio_centavos);
+    if (!Number.isInteger(c) || c < 100) throw new Rechazo('El precio no es válido');
+    cambios['variantes.$.precio_centavos'] = c; texto.push('precio ' + ml + ' ml: ' + pesos(v.precio_centavos) + ' → ' + pesos(c));
+  }
+  if (!texto.length) throw new Rechazo('No hay cambios');
+  await db.collection('productos').updateOne({ _id: id, 'variantes.ml': ml }, { $set: cambios });
+  await log(db, undefined, usuario, 'productos', 'update', id, texto.join(' · '));
 }
 
-async function panel(db) {
+// Resumen del administrador con el pipeline de agregación de MongoDB.
+async function resumen(db) {
+  const [porEstado, porMarca, dinero] = await Promise.all([
+    db.collection('pedidos').aggregate([{ $group: { _id: '$estado', pedidos: { $sum: 1 } } }]).toArray(),
+    db.collection('pedidos').aggregate([
+      { $match: { estado: { $ne: 'Cancelado' } } }, { $unwind: '$items' },
+      { $group: { _id: '$items.marca', piezas: { $sum: '$items.cantidad' }, ventas_centavos: { $sum: { $multiply: ['$items.precio_centavos', '$items.cantidad'] } } } },
+      { $sort: { ventas_centavos: -1 } }]).toArray(),
+    db.collection('pedidos').aggregate([
+      { $match: { estado: { $ne: 'Cancelado' } } },
+      { $group: { _id: null, cobrado: { $sum: '$pagado_centavos' }, por_cobrar: { $sum: '$saldo_centavos' }, pedidos: { $sum: 1 } } }]).toArray(),
+  ]);
+  const prods = await db.collection('productos').find().toArray();
+  const bajo = prods.flatMap(p => p.variantes.filter(v => v.stock <= 3).map(v => ({ producto: p.marca + ' ' + p.nombre, ml: v.ml, stock: v.stock })));
+  const clientes = await db.collection('clientes').countDocuments({});
+  return { dinero: dinero[0] || { cobrado: 0, por_cobrar: 0, pedidos: 0 }, porEstado, porMarca, bajo, clientes };
+}
+
+async function colecciones(db) {
   const [productos, pedidos, clientes, usuarios, contadores, bitacora] = await Promise.all([
     db.collection('productos').find().toArray(),
-    db.collection('pedidos').find().sort({ creado: -1 }).limit(100).toArray(),
-    db.collection('clientes').find().limit(100).toArray(),
+    db.collection('pedidos').find().sort({ creado: -1 }).limit(50).toArray(),
+    db.collection('clientes').find().limit(50).toArray(),
     db.collection('usuarios').find().toArray(),
     db.collection('contadores').find().toArray(),
-    db.collection('bitacora').find().sort({ fecha: -1 }).limit(100).toArray(),
+    db.collection('bitacora').find().sort({ fecha: -1 }).limit(30).toArray(),
   ]);
-  // El personal sí ve teléfono y dirección: el servidor los descifra solo para el panel.
-  const vista = pedidos.map(p => {
-    let dir = null;
-    if (p.entrega?.direccion_cifrada) { try { dir = JSON.parse(descifrar(p.entrega.direccion_cifrada)); } catch { dir = null; } }
-    return { ...p, telefono: descifrar(p.telefono_cifrado), direccion: dir };
-  });
+  const corta = h => String(h || '').slice(0, 22) + '…';
   return {
-    pedidos: vista,
-    colecciones: {
-      productos, pedidos, clientes,
-      usuarios: usuarios.map(u => ({ ...u, contrasena: String(u.contrasena).slice(0, 22) + '…' })),
-      contadores,
-      bitacora: bitacora.map(b => ({ ...b, fecha_texto: fechaMx(new Date(b.fecha)) })),
-    },
-    usuarios: USUARIOS.map(([id, nombre, rol]) => ({ id, nombre, rol })),
+    productos, pedidos, contadores, bitacora,
+    clientes: clientes.map(c => ({ ...c, contrasena: corta(c.contrasena) })),
+    usuarios: usuarios.map(u => ({ ...u, contrasena: corta(u.contrasena) })),
   };
 }
 
 export default async (req) => {
   const url = new URL(req.url);
   const ruta = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
-  const m = req.method;
+  const m = req.method, r0 = ruta[0];
   try {
     const { db, client } = await getDb();
-    if (m === 'GET' && ruta[0] === 'salud') { await db.command({ ping: 1 }); return json({ ok: true, base: db.databaseName }); }
-    if (m === 'GET' && ruta[0] === 'tienda') {
+    // Público
+    if (m === 'GET' && r0 === 'salud') { await db.command({ ping: 1 }); return json({ ok: true, base: db.databaseName }); }
+    if (m === 'GET' && r0 === 'tienda') {
       await asegurarCatalogo(db);
       const productos = await db.collection('productos').find().sort({ marca: 1, nombre: 1 }).toArray();
       return json({ productos, envio: { costo_centavos: ENVIO_CENTAVOS, gratis_desde_centavos: ENVIO_GRATIS_DESDE }, sucursal: SUCURSAL });
     }
-    if (m === 'POST' && ruta[0] === 'pedidos' && ruta.length === 1) return json(await crearPedido(db, client, await req.json()), 201);
-    if (m === 'POST' && ruta[0] === 'rastreo') { const b = await req.json(); return json(await rastrear(db, b.folio, b.telefono)); }
-    if (m === 'GET' && ruta[0] === 'usuarios') return json(USUARIOS.map(([id, nombre, rol]) => ({ id, nombre, rol })));
-    if (m === 'GET' && ruta[0] === 'panel') { personal(req); return json(await panel(db)); }
-    if (m === 'PATCH' && ruta[0] === 'pedidos' && ruta[1]) { const u = personal(req); const b = await req.json(); await cambiarEstado(db, client, u, ruta[1], b.estado, b.version); return json({ ok: true }); }
-    if (m === 'POST' && ruta[0] === 'pedidos' && ruta[2] === 'pago') { const u = personal(req); await registrarPago(db, u, ruta[1]); return json({ ok: true }); }
-    if (m === 'POST' && ruta[0] === 'reiniciar') { personal(req); await sembrar(db); return json({ ok: true }); }
+    if (m === 'POST' && r0 === 'registro') { await asegurarCatalogo(db); return json(await registrar(db, await req.json()), 201); }
+    if (m === 'POST' && r0 === 'login') { await asegurarCatalogo(db); return json(await login(db, await req.json())); }
+    if (m === 'GET' && r0 === 'sesion') { const s = leerToken(req); if (!s) throw new Rechazo('Sesión vencida', 401); return json({ perfil: { rol: s.rol, id: s.id, nombre: s.nombre, correo: s.correo } }); }
+
+    // Cliente
+    if (m === 'POST' && r0 === 'pedidos' && ruta.length === 1) { const s = exigir(req, 'cliente'); return json(await crearPedido(db, client, s, await req.json()), 201); }
+    if (m === 'GET' && r0 === 'mis-pedidos') { const s = exigir(req, 'cliente'); const l = await db.collection('pedidos').find({ cliente_id: s.id }).sort({ creado: -1 }).toArray(); return json(l.map(vistaCliente)); }
+
+    // Empleado y administrador
+    if (m === 'GET' && r0 === 'pedidos') { exigir(req, 'empleado', 'admin'); const l = await db.collection('pedidos').find().sort({ creado: -1 }).limit(100).toArray(); return json(l.map(vistaPersonal)); }
+    if (m === 'PATCH' && r0 === 'pedidos' && ruta[1]) { const s = exigir(req, 'empleado', 'admin'); const b = await req.json(); await cambiarEstado(db, client, s.id, ruta[1], b.estado, b.version); return json({ ok: true }); }
+    if (m === 'POST' && r0 === 'pedidos' && ruta[2] === 'pago') { const s = exigir(req, 'empleado', 'admin'); await registrarPago(db, s.id, ruta[1]); return json({ ok: true }); }
+    if (m === 'GET' && r0 === 'bitacora') {
+      const s = exigir(req, 'empleado', 'admin');
+      const filtro = s.rol === 'admin' ? {} : { usuario: s.id }; // el empleado solo ve sus propios movimientos
+      const l = await db.collection('bitacora').find(filtro).sort({ fecha: -1 }).limit(150).toArray();
+      return json(l.map(b => ({ ...b, fecha_texto: fechaMx(b.fecha) })));
+    }
+
+    // Solo administrador
+    if (m === 'PATCH' && r0 === 'productos' && ruta[1]) { const s = exigir(req, 'admin'); await editarProducto(db, s.id, ruta[1], await req.json()); return json({ ok: true }); }
+    if (m === 'GET' && r0 === 'resumen') { exigir(req, 'admin'); return json(await resumen(db)); }
+    if (m === 'GET' && r0 === 'colecciones') { exigir(req, 'admin'); return json(await colecciones(db)); }
+    if (m === 'POST' && r0 === 'reiniciar') { const s = exigir(req, 'admin'); await sembrar(db); await log(db, undefined, s.id, 'sistema', 'reset', 'ambar', 'Base de datos reiniciada'); return json({ ok: true }); }
+
     return json({ error: 'Ruta no encontrada' }, 404);
   } catch (e) {
     if (e instanceof Rechazo) return json({ error: e.message }, e.status);
     if (e?.code === 121) return json({ error: 'MongoDB rechazó el documento: no cumple el esquema de validación' }, 400);
+    if (e?.code === 11000) return json({ error: 'Ese dato ya está registrado' }, 409);
     console.error(e);
     return json({ error: 'Error del servidor: ' + (e?.message || 'desconocido') }, 500);
   }
