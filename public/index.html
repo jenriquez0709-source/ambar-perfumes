@@ -179,7 +179,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:22px max(4vw,16p
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>'$'+(c/100).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
 const ESTADOS=['Recibido','Preparando','Listo para recoger','Enviado','Entregado','Cancelado'];
-const PAGO_TXT={pago_en_tienda:'Pago en tienda al recoger',contra_entrega:'Pago contra entrega',transferencia:'Transferencia bancaria'};
+const PAGO_TXT={pago_en_tienda:'Pago contra entrega',contra_entrega:'Pago contra entrega',transferencia:'Pago contra entrega'};
 const fecha=d=>new Date(d).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'});
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 
@@ -272,8 +272,8 @@ function vCarrito(){if(ultimo)return vListo();
   '<label>¿Cómo lo quieres recibir?</label><div class="radio"><label><input type="radio" name="ent" value="tienda"'+(entrega==='tienda'?' checked':'')+'> Recoger en tienda</label><label><input type="radio" name="ent" value="envio"'+(entrega==='envio'?' checked':'')+'> Envío a domicilio</label></div>'+
   (entrega==='tienda'?'<div class="note-box"><b>'+esc(sucursal?.nombre||'Sucursal Centro')+'</b><br>'+esc(sucursal?.direccion||'')+'<br>'+esc(sucursal?.horario||'')+'<br>Te avisamos cuando esté listo para recoger. Lleva tu folio.</div>':
   '<label for="d1">Calle y número</label><input id="d1" autocomplete="address-line1"><div class="two"><div><label for="d2">Colonia</label><input id="d2"></div><div><label for="d3">Código postal</label><input id="d3" inputmode="numeric" maxlength="5" autocomplete="postal-code"></div></div><div class="two"><div><label for="d4">Ciudad</label><input id="d4" autocomplete="address-level2"></div><div><label for="d5">Referencias (opcional)</label><input id="d5"></div></div>')+
-  '<label>Forma de pago</label><div class="radio">'+(entrega==='tienda'?'<label><input type="radio" name="pago" value="pago_en_tienda" checked> Pagar en tienda al recoger</label>':'<label><input type="radio" name="pago" value="contra_entrega" checked> Pago contra entrega</label>')+'<label><input type="radio" name="pago" value="transferencia"> Transferencia bancaria</label></div>'+
-  '<p class="notes" style="margin-top:8px">No pedimos datos de tarjeta. Pagas al recibir o por transferencia.</p>'+
+  '<label>Forma de pago</label><div class="radio"><label><input type="radio" name="pago" value="contra_entrega" checked> Pago contra entrega</label></div>'+
+  '<p class="notes" style="margin-top:8px">'+(entrega==='tienda'?'Pagas al recoger tu pedido en la tienda.':'Pagas al recibir tu pedido en tu domicilio.')+'</p>'+
   '<p style="margin-top:18px"><button class="btn gold" type="submit"'+(ocupado?' disabled':'')+'>'+(ocupado?'Guardando…':'Confirmar pedido')+'</button></p></form>';
   return '<section class="wrap sec"><h2>Tu carrito</h2><div class="cols">'+items+form+'</div></section>'}
 function vListo(){const p=ultimo,t=p.entrega.tipo==='tienda';
