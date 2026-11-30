@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ámbar · Casa de Perfumes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a boutique perfume house, hushed and elegant, few hues, fine detail.
+   IDEA: a glass display shelf: every fragrance is a bottle on the counter; behind the curtain, the cloud database and its logbook.
+   PICTURE: hand-drawn SVG bottles in each perfume's colour, a hero shelf of bottles, a fragrance pyramid for custom blends.
+   COLOUR and TYPE: warm porcelain ground, deep plum ink, antique gold accent; Cormorant Garamond titles, Jost text.
+   LAYOUT: thin top bar with nav and cloud status, hero shelf, filters, product grid; Crea, Carrito and Panel as views. */
+:root{color-scheme:light dark;--bg:light-dark(#F6F0E8,#17111A);--bg2:light-dark(#EDE3D6,#21182A);--card:light-dark(#FCF8F3,#1F1724);--ink:light-dark(#2B1A2E,#F1E6DC);--soft:light-dark(#6E5D6A,#C6B6BF);--line:light-dark(#E2D5C5,#3A2C40);--gold:light-dark(#9C7A3C,#D8B46A);--goldBg:#C9A25B;--plum:#3B2140;--ok:light-dark(#2F6B4F,#86CCA6);--bad:light-dark(#A23B3B,#F19494)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Jost',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;margin:0;line-height:1.05;text-wrap:balance}
+a{color:inherit}
+button,input,select{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.barin{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+.logo{font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;font-weight:700;text-decoration:none;letter-spacing:.02em}
+.logo i{font-weight:500;color:var(--gold)}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{text-decoration:none;padding:10px 14px;border-radius:99px;font-size:15px;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+nav a[aria-current=page]{background:var(--plum);color:#F6F0E8}
+.count{background:var(--goldBg);color:#2B1A2E;border-radius:99px;font-size:12px;font-weight:600;padding:0 7px}
+.cloud{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok)}
+.dot.sync{animation:ping .9s ease-out}
+@keyframes ping{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}to{box-shadow:0 0 0 10px transparent}}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.hero{background:linear-gradient(180deg,var(--plum),#24122A);color:#F6F0E8}
+.heroin{max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,64px) max(4vw,16px) 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:end}
+.hero h1{font-size:clamp(40px,6vw,64px);font-weight:500}
+.hero h1 i{color:#D8B46A}
+.hero p{color:#D9C9D6;max-width:46ch;font-size:17px;margin:16px 0 28px}
+.shelf{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:2%;padding:0 4% 16px;min-height:320px}
+.shelf svg{width:18%;height:auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
+.shelf svg:nth-child(odd){width:20%}
+.shelf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(#8A6A34,#5A4220);border-radius:4px 4px 0 0}
+.btn{border:0;border-radius:99px;padding:12px 22px;min-height:44px;cursor:pointer;font-weight:600;background:var(--plum);color:#F6F0E8}
+.btn.gold{background:var(--goldBg);color:#2B1A2E}
+.btn.line{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:8px 14px;min-height:40px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.sec{padding-block:clamp(28px,4vw,56px)}
+.sec h2{font-size:clamp(32px,4vw,44px)}
+.lead{color:var(--soft);max-width:62ch;margin:8px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 16px;min-height:40px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#F6F0E8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.prod{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.prod .pic{background:var(--bg2);border-radius:16px;height:220px;display:flex;align-items:flex-end;justify-content:center;padding-top:16px;position:relative}
+.prod .pic svg{height:190px;width:auto}
+.tag{position:absolute;top:12px;left:12px;background:var(--goldBg);color:#2B1A2E;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px}
+.prod h3{font-size:28px}
+.fam{font-size:13px;color:var(--gold);font-weight:600}
+.notes{font-size:14px;color:var(--soft);margin:0}
+.buy{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:auto}
+.price{font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;font-weight:700;white-space:nowrap}
+select,input{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+.buy select{width:auto}
+.stock{font-size:13px;color:var(--soft)}.stock.low{color:var(--bad);font-weight:600}
+label{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12px 0 4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.panel h3{font-size:28px;margin-bottom:6px}
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;margin-top:20px}
+.pyr{display:grid;gap:14px}
+.lvl{display:grid;grid-template-columns:120px minmax(0,1fr) 64px;gap:12px;align-items:center}
+.lvl b{font-family:'Cormorant Garamond',Georgia,serif;font-size:22px}
+.lvl input[type=range]{accent-color:var(--goldBg);padding:0;border:0;background:none}
+.picks{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;margin:-4px 0 4px}
+.picks button{font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer}
+.picks button[aria-pressed=true]{background:var(--goldBg);border-color:var(--goldBg);color:#2B1A2E}
+.sum{font-weight:600}.sum.ok{color:var(--ok)}.sum.no{color:var(--bad)}
+.tri{display:flex;justify-content:center}
+.item{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+.item svg{height:70px;width:auto}
+.qty{display:flex;gap:6px;align-items:center}
+.qty button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tot{display:flex;justify-content:space-between;font-size:18px;margin-top:14px}
+.radio{display:flex;flex-wrap:wrap;gap:16px;margin-top:6px}
+.radio label{display:flex;gap:8px;align-items:center;margin:0;font-size:15px;color:var(--ink);font-weight:500}
+.radio input{width:20px;min-height:20px;accent-color:var(--goldBg)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--plum);color:#F6F0E8;padding:12px 20px;border-radius:14px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:min(92vw,560px);z-index:9}
+.toast.bad{background:#8E2F2F}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.kpi b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;line-height:1.1;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--soft)}
+.why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:12px}
+pre{margin:0;overflow:auto;background:#1E1422;color:#EFE3D8;border-radius:14px;padding:14px;font-size:13px;line-height:1.45;max-height:440px}
+.ctabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.ctabs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:7px 13px;min-height:38px;cursor:pointer;font-size:14px}
+.ctabs button[aria-pressed=true]{background:var(--plum);color:#F6F0E8;border-color:var(--plum)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;color:var(--gold);font-weight:600;border-bottom:1px solid var(--gold);padding:8px}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+td.nw{white-space:nowrap}
+.op{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg2);white-space:nowrap}
+.op.insert{color:var(--ok)}.op.update{color:var(--gold)}.op.delete{color:var(--bad)}
+.diff{font-family:ui-monospace,monospace;font-size:12px;color:var(--soft)}
+.empty{color:var(--soft);padding:16px 0}
+.done{text-align:center;padding:30px 10px}
+.done .price{font-size:40px}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:22px max(4vw,16px);text-align:center;font-size:13px;color:var(--soft)}
+@media(max-width:860px){.heroin,.cols{grid-template-columns:minmax(0,1fr)}.shelf{min-height:0;padding-top:10px}.heroin>div:first-child{padding-bottom:8px!important}.why{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}.lvl{grid-template-columns:90px minmax(0,1fr) 52px}.cloud span{display:none}}
+@media(prefers-reduced-motion:reduce){.dot.sync{animation:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="bar"><div class="barin">
+<a class="logo" href="#tienda">Ámbar <i>casa de perfumes</i></a>
+<nav aria-label="Secciones">
+<a href="#tienda" data-v="tienda">Tienda</a>
+<a href="#crea" data-v="crea">Crea tu fragancia</a>
+<a href="#carrito" data-v="carrito">Carrito <span class="count" id="cc">0</span></a>
+<a href="#panel" data-v="panel">Panel y bitácora</a>
+</nav>
+<div class="cloud" title="Base de datos no relacional en la nube"><i class="dot" id="dot"></i><span id="cloudtxt">MongoDB Atlas · conectado</span></div>
+</div></header>
+<main id="main"></main>
+<footer>Ámbar · Casa de Perfumes. Proyecto escolar: los datos se guardan en una base de datos NoSQL en la nube (MongoDB Atlas) a través de un servidor en Netlify.</footer>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=c=>'$'+(c/100).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
+const NOTAS={salida:['Bergamota','Limón','Mandarina','Pimienta rosa','Menta'],corazon:['Rosa','Jazmín','Azahar','Lavanda','Peonía'],fondo:['Ámbar','Vainilla','Sándalo','Cedro','Almizcle blanco','Pachulí']};
+const PRECIO_PERS={30:99000,50:149000,100:229000};
+const ESTADOS=['Recibido','Preparando','Listo','Enviado','Entregado','Cancelado'];
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+
+function bottle(color,shape,s=1){
+  const body={round:'<ellipse cx="60" cy="108" rx="44" ry="44"/>',tall:'<rect x="30" y="52" width="60" height="100" rx="10"/>',rect:'<rect x="18" y="66" width="84" height="86" rx="6"/>',facet:'<path d="M60 52 L104 82 L104 128 L60 156 L16 128 L16 82 Z"/>'}[shape]||'<rect x="30" y="52" width="60" height="100" rx="10"/>';
+  const neckY={round:58,tall:38,rect:52,facet:38}[shape]||38;
+  return '<svg viewBox="0 0 120 160" aria-hidden="true"><defs><linearGradient id="g'+s+'" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>'+
+  '<rect x="48" y="'+(neckY-22)+'" width="24" height="24" rx="3" fill="#C9A25B"/><rect x="48" y="'+(neckY-22)+'" width="8" height="24" fill="#E8CF94"/>'+
+  '<rect x="53" y="'+neckY+'" width="14" height="16" fill="'+esc(color)+'" opacity=".9"/>'+
+  '<g fill="'+esc(color)+'">'+body+'</g><g fill="url(#g'+s+')">'+body+'</g>'+
+  '<rect x="40" y="104" width="40" height="18" rx="2" fill="#F6F0E8" opacity=".9"/><rect x="46" y="111" width="28" height="3" fill="#3B2140" opacity=".6"/></svg>'}
+
+let productos=[],panel=null,usuarios=[],cart=[],ultimo=null,cargando=true,errorCarga='';
+try{cart=JSON.parse(localStorage.getItem('ambar-cart'))||[]}catch(e){cart=[]}
+let fam='Todas',colTab='pedidos',bitFiltro='todas',pin=ss.get('ambar-pin'),usuario=ss.get('ambar-usr')||'elena.duena',ocupado=false;
+let pers={nombre:'Mi firma',ml:50,pct:{salida:30,corazon:40,fondo:30},sel:{salida:['Bergamota'],corazon:['Jazmín'],fondo:['Ámbar']}};
+const saveCart=()=>{try{localStorage.setItem('ambar-cart',JSON.stringify(cart))}catch(e){}};
+
+async function api(path,opt={}){const h={'content-type':'application/json'};if(pin){h['x-admin-pin']=pin;h['x-usuario']=usuario}
+  const r=await fetch('/api'+path,{...opt,headers:h});let d;try{d=await r.json()}catch(e){d={error:'El servidor no respondió con datos'}}
+  if(!r.ok){const err=new Error(d.error||('Error '+r.status));err.status=r.status;throw err}return d}
+function toast(t,bad){const el=document.getElementById('toast');el.textContent=t;el.className='toast'+(bad?' bad':'');el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3600)}
+function nube(estado,txt){const d=document.getElementById('dot');d.style.background=estado==='ok'?'':'var(--bad)';d.classList.remove('sync');void d.offsetWidth;if(estado==='ok')d.classList.add('sync');document.getElementById('cloudtxt').textContent=txt}
+const hora=()=>new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+
+async function cargarProductos(){try{productos=await api('/productos');errorCarga='';nube('ok','MongoDB Atlas · conectado')}catch(e){errorCarga=e.message;nube('err','Sin conexión a la base de datos')}cargando=false;limpiarCarrito();render()}
+async function cargarPanel(){try{panel=await api('/panel');nube('ok','MongoDB Atlas · leído '+hora())}catch(e){panel=null;if(e.status===401){pin=null;ss.del('ambar-pin')}toast(e.message,true)}render()}
+function limpiarCarrito(){cart=cart.filter(i=>i.tipo==='personalizada'||productos.some(p=>p._id===i.producto_id&&p.variantes.some(v=>v.ml===i.ml)));saveCart()}
+
+const vista=()=>(location.hash||'#tienda').slice(1);
+function render(){const v=['tienda','crea','carrito','panel'].includes(vista())?vista():'tienda';
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.getElementById('cc').textContent=cart.reduce((a,i)=>a+i.cantidad,0);
+  document.getElementById('main').innerHTML=v==='tienda'?vTienda():v==='crea'?vCrea():v==='carrito'?vCarrito():vPanel();
+  if(v==='crea')updCrea()}
+
+function vTienda(){const fams=['Todas',...new Set(productos.map(p=>p.familia))];const lista=productos.filter(p=>fam==='Todas'||p.familia===fam);
+  const hero=productos.length?productos.slice(0,5):[{color:'#A65A1F',forma:'round'},{color:'#E9B949',forma:'tall'},{color:'#8C6A4F',forma:'rect'},{color:'#E3CF5C',forma:'facet'},{color:'#D58A9A',forma:'round'}];
+  return '<section class="hero"><div class="heroin"><div style="padding-bottom:clamp(28px,5vw,64px)"><h1>Fragancias que se quedan <i>en la memoria</i></h1><p>Perfumes de autor y fórmulas hechas a tu medida. Cada pedido, cliente y movimiento queda guardado en nuestra base de datos en la nube.</p><a class="btn gold" href="#crea" style="text-decoration:none;display:inline-block">Crea tu fragancia</a></div>'+
+  '<div class="shelf">'+hero.map((p,i)=>bottle(p.color,p.forma,'h'+i)).join('')+'</div></div></section>'+
+  '<section class="wrap sec"><h2>Nuestra colección</h2><p class="lead">Elige por familia olfativa. Cada perfume es un documento en la colección <b>productos</b> de MongoDB Atlas, y no todos tienen los mismos campos.</p>'+
+  (cargando?'<p class="empty">Cargando la colección desde la nube…</p>':errorCarga?'<p class="empty">No se pudo leer la base de datos: '+esc(errorCarga)+'. <button class="btn sm line" data-act="recargar">Reintentar</button></p>':
+  '<div class="chips">'+fams.map(f=>'<button data-fam="'+esc(f)+'" aria-pressed="'+(f===fam)+'">'+esc(f)+'</button>').join('')+'</div>'+
+  '<div class="grid">'+lista.map((p,i)=>'<article class="prod"><div class="pic">'+(p.edicion_limitada?'<span class="tag">Edición limitada</span>':p.mas_vendido?'<span class="tag">Más vendido</span>':p.tester_disponible?'<span class="tag">Tester en tienda</span>':'')+bottle(p.color,p.forma,'p'+i)+'</div>'+
+    '<p class="fam">'+esc(p.familia)+'</p><h3>'+esc(p.nombre)+'</h3><p class="notes">'+(p.notas||[]).map(esc).join(' · ')+'</p>'+
+    '<div class="buy"><select data-ml="'+esc(p._id)+'" aria-label="Presentación de '+esc(p.nombre)+'">'+p.variantes.map(v=>'<option value="'+v.ml+'">'+v.ml+' ml · '+money(v.precio_centavos)+'</option>').join('')+'</select><button class="btn sm" data-add="'+esc(p._id)+'">Agregar</button></div>'+
+    '<p class="stock'+(p.variantes.some(v=>v.stock<=3)?' low':'')+'">Existencias: '+p.variantes.map(v=>v.ml+' ml: '+v.stock).join(' · ')+'</p></article>').join('')+'</div>')+'</section>'}
+
+function vCrea(){return '<section class="wrap sec"><h2>Crea tu fragancia</h2><p class="lead">Elige notas para cada nivel de la pirámide y reparte los porcentajes. El servidor solo acepta fórmulas que suman exactamente 100%.</p>'+
+  '<div class="cols"><div class="panel"><label for="pn">Nombre de tu fragancia</label><input id="pn" value="'+esc(pers.nombre)+'" maxlength="30">'+
+  '<label style="margin-top:18px">Pirámide olfativa</label><div class="pyr">'+[['salida','Salida'],['corazon','Corazón'],['fondo','Fondo']].map(([k,t])=>
+  '<div class="lvl"><b>'+t+'</b><input type="range" min="0" max="100" step="5" data-pct="'+k+'" value="'+pers.pct[k]+'" aria-label="Porcentaje de '+t+'"><span id="v-'+k+'">'+pers.pct[k]+'%</span><div class="picks">'+NOTAS[k].map(n=>'<button data-nota="'+k+'|'+esc(n)+'" aria-pressed="'+pers.sel[k].includes(n)+'">'+esc(n)+'</button>').join('')+'</div></div>').join('')+'</div>'+
+  '<p class="sum" id="psum"></p><label>Presentación</label><div class="radio">'+[30,50,100].map(m=>'<label><input type="radio" name="pml" value="'+m+'"'+(pers.ml===m?' checked':'')+'> '+m+' ml · '+money(PRECIO_PERS[m])+'</label>').join('')+'</div>'+
+  '<p style="margin-top:20px"><button class="btn gold" data-act="addpers">Agregar al carrito</button></p></div>'+
+  '<div class="panel"><h3 id="ptit"></h3><div class="tri" id="tri"></div><p class="lead" style="font-size:14px">Así viajará al servidor y se guardará dentro del pedido:</p><pre id="pjson"></pre></div></div></section>'}
+function updCrea(){const s=pers.pct.salida+pers.pct.corazon+pers.pct.fondo;const el=document.getElementById('psum');if(!el)return;
+  ['salida','corazon','fondo'].forEach(k=>document.getElementById('v-'+k).textContent=pers.pct[k]+'%');
+  el.textContent='Suma: '+s+'%'+(s===100?' · fórmula válida':' · debe sumar 100%');el.className='sum '+(s===100?'ok':'no');
+  document.getElementById('ptit').textContent=pers.nombre||'Sin nombre';
+  const w=[pers.pct.salida,pers.pct.corazon,pers.pct.fondo],cols=['#E3CF5C','#D58A9A','#A65A1F'],labs=['Salida','Corazón','Fondo'];
+  let y=10,svg='<svg viewBox="0 0 300 230" style="width:100%;max-width:340px" role="img" aria-label="Pirámide olfativa">';
+  w.forEach((p,i)=>{const h=Math.max(p,5)*2.1,top=y,bot=y+h,wt=20+top*1.1,wb=20+bot*1.1;svg+='<path d="M'+(150-wt/2)+' '+top+' L'+(150+wt/2)+' '+top+' L'+(150+wb/2)+' '+bot+' L'+(150-wb/2)+' '+bot+' Z" fill="'+cols[i]+'"/>';if(h>22)svg+='<text x="150" y="'+(top+h/2+5)+'" text-anchor="middle" font-size="13" font-family="Jost" fill="#2B1A2E">'+labs[i]+' '+p+'%</text>';y=bot+2});
+  document.getElementById('tri').innerHTML=svg+'</svg>';document.getElementById('pjson').textContent=JSON.stringify(persDoc(),null,2)}
+const persDoc=()=>({tipo:'personalizada',nombre:pers.nombre,ml:pers.ml,piramide:{salida:{notas:pers.sel.salida,pct:pers.pct.salida},corazon:{notas:pers.sel.corazon,pct:pers.pct.corazon},fondo:{notas:pers.sel.fondo,pct:pers.pct.fondo}},cantidad:1});
+
+const precioItem=i=>{if(i.tipo==='personalizada')return PRECIO_PERS[i.ml];const p=productos.find(x=>x._id===i.producto_id);return p?p.variantes.find(v=>v.ml===i.ml).precio_centavos:0};
+function vCarrito(){if(ultimo)return vListo();
+  if(!cart.length)return '<section class="wrap sec"><h2>Tu carrito</h2><p class="empty">Todavía no agregas perfumes. <a href="#tienda">Ver la colección</a></p></section>';
+  const tot=cart.reduce((a,i)=>a+precioItem(i)*i.cantidad,0);
+  return '<section class="wrap sec"><h2>Tu carrito</h2><div class="cols"><div class="panel">'+cart.map((i,k)=>{const p=i.tipo==='producto'?productos.find(x=>x._id===i.producto_id):null;
+    return '<div class="item">'+(p?bottle(p.color,p.forma,'c'+k):bottle('#C9A25B','facet','c'+k))+'<div><b>'+esc(p?p.nombre:i.nombre)+'</b><br><span class="notes">'+(p?i.ml+' ml · '+esc(p.familia):'Personalizada · '+i.ml+' ml · '+['salida','corazon','fondo'].map(l=>i.piramide[l].notas.map(esc).join(', ')).join(' / '))+'</span></div><div style="text-align:right"><div class="price" style="font-size:22px">'+money(precioItem(i)*i.cantidad)+'</div><div class="qty"><button data-q="'+k+'|-1" aria-label="Quitar uno">−</button><span>'+i.cantidad+'</span><button data-q="'+k+'|1" aria-label="Agregar uno">+</button></div></div></div>'}).join('')+
+  '<div class="tot"><span>Total</span><b class="price">'+money(tot)+'</b></div><p class="notes" style="margin-top:8px">El servidor vuelve a calcular el total con los precios guardados en la base de datos.</p></div>'+
+  '<form class="panel" id="fcheck" novalidate><h3>Tus datos</h3><label for="cn">Nombre</label><input id="cn" autocomplete="name"><div class="two"><div><label for="ct">Teléfono</label><input id="ct" inputmode="tel" autocomplete="tel"></div><div><label for="ce">Correo</label><input id="ce" type="email" autocomplete="email"></div></div>'+
+  '<label>Entrega</label><div class="radio"><label><input type="radio" name="ent" value="tienda" checked> Recoger en tienda</label><label><input type="radio" name="ent" value="envio"> Envío a domicilio</label></div><div id="dirw" hidden><label for="cd">Dirección</label><input id="cd" autocomplete="street-address"></div>'+
+  '<label>Pago</label><div class="radio"><label><input type="radio" name="pago" value="total" checked> Pago completo</label><label><input type="radio" name="pago" value="apartado"> Apartar con 50%</label></div>'+
+  '<p style="margin-top:20px"><button class="btn gold" type="submit"'+(ocupado?' disabled':'')+'>'+(ocupado?'Guardando en la nube…':'Confirmar pedido')+'</button></p></form></div></section>'}
+function vListo(){const p=ultimo;
+  return '<section class="wrap sec"><div class="cols"><div class="panel done"><p class="fam">Pedido confirmado</p><h2>Gracias, '+esc(p.cliente_nombre)+'</h2><p class="lead" style="margin:10px auto">Tu folio es</p><p class="price">'+esc(p._id)+'</p><p class="lead" style="margin:10px auto">Pagado '+money(p.pagado_centavos)+' · Saldo '+money(p.saldo_centavos)+'</p><p style="margin-top:20px"><button class="btn line" data-act="seguir">Seguir comprando</button></p></div>'+
+  '<div class="panel"><h3>Documento guardado en MongoDB Atlas</h3><p class="lead" style="font-size:14px">Colección <b>pedidos</b>. Todo el pedido vive en un solo documento, sin cruzar tablas. La dirección va cifrada con AES-256.</p><pre>'+esc(JSON.stringify(p,null,2))+'</pre></div></div></section>'}
+
+function vLogin(){return '<section class="wrap sec"><h2>Panel de la tienda</h2><p class="lead">Solo el personal entra aquí. La contraseña se revisa en el servidor, nunca en la página.</p><form class="panel" id="flogin" style="max-width:460px;margin-top:20px" novalidate><label for="lu">Usuario</label><select id="lu">'+(usuarios.length?usuarios:[{id:'elena.duena',nombre:'Elena',rol:'Dueña'},{id:'sofia.ventas',nombre:'Sofía',rol:'Ventas'}]).map(u=>'<option value="'+esc(u.id)+'"'+(u.id===usuario?' selected':'')+'>'+esc(u.nombre)+' · '+esc(u.rol)+'</option>').join('')+'</select><label for="lp">Contraseña</label><input id="lp" type="password" autocomplete="current-password"><p style="margin-top:18px"><button class="btn" type="submit">Entrar</button></p></form></section>'}
+function vPanel(){if(!pin)return vLogin();if(!panel)return '<section class="wrap sec"><p class="empty">Leyendo la base de datos…</p></section>';
+  const C=panel.colecciones,activos=C.pedidos.filter(p=>p.estado!=='Cancelado');
+  const cobrado=activos.reduce((a,p)=>a+p.pagado_centavos,0),saldo=activos.reduce((a,p)=>a+p.saldo_centavos,0),bajo=C.productos.reduce((a,p)=>a+p.variantes.filter(v=>v.stock<=3).length,0);
+  const bit=C.bitacora.filter(b=>bitFiltro==='todas'||b.coleccion===bitFiltro),cols=['productos','pedidos','clientes','usuarios','contadores','bitacora'],yo=(panel.usuarios.find(u=>u.id===usuario)||{});
+  return '<section class="wrap sec"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><div><h2>Panel de la tienda</h2><p class="lead">Datos en vivo desde una base de datos <b>no relacional (NoSQL)</b> en la nube: MongoDB Atlas.</p></div>'+
+  '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="notes">Sesión: '+esc(yo.nombre||usuario)+' · '+esc(yo.rol||'')+'</span><button class="btn sm line" data-act="refrescar">Actualizar</button><button class="btn sm line" data-act="salir">Salir</button></div></div>'+
+  '<div class="kpis"><div class="kpi"><b>'+money(cobrado)+'</b><span>Cobrado</span></div><div class="kpi"><b style="color:var(--bad)">'+money(saldo)+'</b><span>Saldo por cobrar (apartados)</span></div><div class="kpi"><b>'+C.pedidos.length+'</b><span>Pedidos</span></div><div class="kpi"><b>'+bajo+'</b><span>Presentaciones con 3 o menos piezas</span></div></div>'+
+  '<div class="panel" style="margin-top:20px"><h3>Pedidos</h3>'+(C.pedidos.length?'<table class="stack"><thead><tr><th>Folio</th><th>Cliente</th><th>Artículos</th><th>Total</th><th>Saldo</th><th>Estado</th></tr></thead><tbody>'+C.pedidos.map(p=>'<tr><td class="nw">'+esc(p._id)+'</td><td>'+esc(p.cliente_nombre)+'</td><td>'+p.items.map(i=>esc(i.nombre)+' '+i.ml+' ml ×'+i.cantidad).join('<br>')+'</td><td class="nw">'+money(p.total_centavos)+'</td><td class="nw">'+money(p.saldo_centavos)+(p.saldo_centavos&&p.estado!=='Cancelado'?' <button class="btn sm line" data-liq="'+esc(p._id)+'">Liquidar</button>':'')+'</td><td><select data-est="'+esc(p._id)+'" data-ver="'+Number(p.version)+'" aria-label="Estado de '+esc(p._id)+'"'+(p.estado==='Cancelado'||p.estado==='Entregado'?' disabled':'')+'>'+ESTADOS.map(e=>'<option'+(e===p.estado?' selected':'')+'>'+e+'</option>').join('')+'</select></td></tr>').join('')+'</tbody></table>':'<p class="empty">Aún no hay pedidos. Compra algo en la tienda para verlo aquí.</p>')+'</div>'+
+  '<div class="panel" style="margin-top:20px"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><div><h3>Bitácora</h3><p class="lead" style="margin:0">Colección <b>bitacora</b>: el servidor registra automáticamente quién hizo cada cambio, en qué colección y a qué hora.</p></div><div style="min-width:200px"><label for="bf">Filtrar por colección</label><select id="bf">'+['todas','productos','pedidos','clientes'].map(c=>'<option'+(c===bitFiltro?' selected':'')+'>'+c+'</option>').join('')+'</select></div></div>'+
+  '<table class="stack" style="margin-top:12px"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Colección</th><th>Acción</th><th>Documento</th><th>Cambio</th></tr></thead><tbody>'+bit.slice(0,60).map(b=>'<tr><td class="nw">'+esc(b.fecha_texto)+'</td><td>'+esc(b.usuario)+'</td><td>'+esc(b.coleccion)+'</td><td><span class="op '+esc(b.accion)+'">'+esc(b.accion)+'</span></td><td class="nw">'+esc(b.documento)+'</td><td class="diff">'+esc(b.cambios)+'</td></tr>').join('')+'</tbody></table></div>'+
+  '<div class="cols"><div class="panel"><h3>Base de datos en la nube</h3><p class="lead" style="margin:0">Las colecciones tal como están guardadas ahora mismo en MongoDB Atlas.</p><div class="ctabs">'+cols.map(c=>'<button data-col="'+c+'" aria-pressed="'+(c===colTab)+'">'+c+' ('+C[c].length+')</button>').join('')+'</div><pre>'+esc(JSON.stringify(C[colTab].slice(0,colTab==='bitacora'?15:50),null,2))+'</pre></div>'+
+  '<div class="panel"><h3>¿Por qué no relacional?</h3><p class="lead" style="margin:0">En una tabla todos los perfumes tendrían las mismas columnas. En NoSQL cada documento guarda solo lo que necesita:</p><div class="why"><pre>'+esc(JSON.stringify({_id:'brisa-mar',familia:'Fresco',variantes:'[…]'},null,1))+'</pre><pre>'+esc(JSON.stringify({_id:'tabaco-miel',familia:'Oriental',variantes:'[…]',edicion_limitada:{unidades:200}},null,1))+'</pre></div>'+
+  '<p class="lead" style="font-size:15px">Los montos se guardan en centavos enteros. Teléfonos y direcciones van cifrados con AES-256 y el cliente se busca por una huella del teléfono. MongoDB rechaza pedidos que no cumplen su esquema y ventas sin stock.</p><p style="margin-top:14px"><button class="btn line sm" data-act="reset">Reiniciar base de datos con datos de ejemplo</button></p></div></div></section>'}
+
+async function confirmar(){const g=id=>document.getElementById(id).value.trim(),nom=g('cn'),tel=g('ct'),mail=g('ce'),env=document.querySelector('[name=ent]:checked').value==='envio',dir=g('cd'),apartado=document.querySelector('[name=pago]:checked').value==='apartado';
+  if(!nom)return toast('Escribe tu nombre',true);if(tel.replace(/\D/g,'').length<10)return toast('El teléfono debe tener 10 dígitos',true);if(env&&!dir)return toast('Escribe la dirección de envío',true);
+  ocupado=true;render();
+  try{const p=await api('/pedidos',{method:'POST',body:JSON.stringify({cliente:{nombre:nom,telefono:tel,correo:mail},entrega:{tipo:env?'envio':'tienda',direccion:dir},pago:apartado?'apartado':'total',items:cart})});
+    cart=[];saveCart();ultimo=p;nube('ok','MongoDB Atlas · guardado '+hora());toast('Pedido '+p._id+' guardado en la nube');productos=await api('/productos').catch(()=>productos)}
+  catch(e){toast('Rechazado: '+e.message,true)}
+  ocupado=false;render();scrollTo(0,0)}
+async function accion(fn,ok){try{await fn();toast(ok);await cargarPanel();cargarProductos()}catch(e){toast('Rechazado: '+e.message,true);await cargarPanel()}}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.fam){fam=t.dataset.fam;render();return}
+  if(t.dataset.col){colTab=t.dataset.col;render();return}
+  if(t.dataset.add){const id=t.dataset.add,ml=+document.querySelector('[data-ml="'+CSS.escape(id)+'"]').value,p=productos.find(x=>x._id===id),v=p.variantes.find(x=>x.ml===ml),en=cart.find(i=>i.producto_id===id&&i.ml===ml),q=(en?en.cantidad:0)+1;
+    if(q>v.stock)return toast('Solo quedan '+v.stock+' piezas de '+p.nombre+' '+ml+' ml',true);
+    if(en)en.cantidad=q;else cart.push({tipo:'producto',producto_id:id,ml,cantidad:1});saveCart();render();toast(p.nombre+' '+ml+' ml agregado al carrito');return}
+  if(t.dataset.nota){const [k,n]=t.dataset.nota.split('|'),s=pers.sel[k];if(s.includes(n)){if(s.length>1)s.splice(s.indexOf(n),1)}else{if(s.length>=3)return toast('Máximo 3 notas por nivel',true);s.push(n)}t.setAttribute('aria-pressed',s.includes(n));updCrea();return}
+  if(t.dataset.q){const [k,d]=t.dataset.q.split('|').map(Number),i=cart[k];if(d>0&&i.tipo==='producto'){const v=productos.find(x=>x._id===i.producto_id).variantes.find(x=>x.ml===i.ml);if(i.cantidad+1>v.stock)return toast('No hay más existencias',true)}i.cantidad+=d;if(i.cantidad<1)cart.splice(k,1);saveCart();render();return}
+  if(t.dataset.liq){const id=t.dataset.liq;accion(()=>api('/pedidos/'+encodeURIComponent(id)+'/liquidar',{method:'POST'}),'Saldo liquidado');return}
+  const a=t.dataset.act;
+  if(a==='addpers'){const s=pers.pct.salida+pers.pct.corazon+pers.pct.fondo;if(s!==100)return toast('La fórmula suma '+s+'%. Debe sumar exactamente 100%',true);if(!pers.nombre.trim())return toast('Ponle nombre a tu fragancia',true);cart.push(structuredClone(persDoc()));saveCart();render();toast(pers.nombre+' agregada al carrito');return}
+  if(a==='seguir'){ultimo=null;location.hash='#tienda';return}
+  if(a==='recargar'){cargando=true;render();cargarProductos()}
+  if(a==='refrescar')cargarPanel();
+  if(a==='salir'){pin=null;panel=null;ss.del('ambar-pin');render()}
+  if(a==='reset'){if(t.dataset.confirm!=='1'){t.dataset.confirm='1';t.textContent='¿Seguro? Se borran todos los pedidos. Toca otra vez';return}accion(()=>api('/reiniciar',{method:'POST'}),'Base de datos reiniciada')}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pct){pers.pct[t.dataset.pct]=+t.value;updCrea()}if(t.id==='pn'){pers.nombre=t.value;updCrea()}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.name==='pml'){pers.ml=+t.value;updCrea()}
+  if(t.name==='ent')document.getElementById('dirw').hidden=t.value!=='envio';
+  if(t.id==='bf'){bitFiltro=t.value;render()}
+  if(t.dataset.est){const id=t.dataset.est;accion(()=>api('/pedidos/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({estado:t.value,version:+t.dataset.ver})}),'Estado actualizado en la nube')}});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='fcheck'&&!ocupado)confirmar();
+  if(e.target.id==='flogin'){pin=document.getElementById('lp').value;usuario=document.getElementById('lu').value;ss.set('ambar-usr',usuario);ss.set('ambar-pin',pin);panel=null;render();cargarPanel()}});
+addEventListener('hashchange',()=>{if(vista()!=='carrito')ultimo=null;if(vista()==='panel'&&pin&&!panel)cargarPanel();render();scrollTo(0,0)});
+render();cargarProductos();api('/usuarios').then(u=>{usuarios=u;if(vista()==='panel'&&!pin)render()}).catch(()=>{});
+if(vista()==='panel'&&pin)cargarPanel();
+}
+</script>
+</body>
+</html>

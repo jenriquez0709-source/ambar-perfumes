@@ -1,0 +1,13 @@
+{
+  "name": "ambar-casa-de-perfumes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tienda de perfumes con base de datos NoSQL en la nube (MongoDB Atlas) desplegada en Netlify",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "mongodb": "^6.10.0"
+  }
+}
