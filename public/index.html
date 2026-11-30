@@ -118,7 +118,8 @@ td.nw{white-space:nowrap}
 .steps{list-style:none;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;counter-reset:s}
 .steps li{border-top:4px solid var(--line);padding-top:8px;font-size:14px;color:var(--soft)}
 .steps li.on{border-color:var(--goldBg);color:var(--ink);font-weight:600}
-.owe{color:var(--bad);font-weight:600}.paid{color:var(--ok);font-weight:600}
+.owe{color:var(--bad);font-weight:600}
+.btn.cancelar{color:var(--bad);border-color:var(--bad)}.paid{color:var(--ok);font-weight:600}
 @media(max-width:700px){.perks{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .prod .pic{background:#F4EEE6}
 .buy{flex-wrap:wrap}.buy select{flex:1 1 150px;width:auto;font-size:15px;padding:8px 10px}.buy .btn{flex:1 0 auto}
@@ -293,7 +294,7 @@ function pasos(p){const ps=['Recibido','Preparando',p.entrega.tipo==='tienda'?'L
   return p.estado==='Cancelado'?'<p class="owe" style="margin:12px 0">Pedido cancelado</p>':'<ol class="steps">'+ps.map((s,i)=>'<li class="'+(i<=idx?'on':'')+'">'+esc(s)+'</li>').join('')+'</ol>'}
 function vMisPedidos(){if(misPedidos==='cargando'||misPedidos===null)return '<section class="wrap sec"><h2>Mis pedidos</h2>'+cargandoTxt()+'</section>';
   return '<section class="wrap sec"><h2>Mis pedidos</h2><p class="lead">Aquí ves en qué va cada pedido. Se actualiza cuando la tienda cambia su estado.</p>'+(misPedidos.length?misPedidos.map(p=>'<div class="panel" style="margin-top:18px"><div class="row2"><div><p class="fam">'+esc(p._id)+' · '+esc(fecha(p.creado))+'</p><h3>'+esc(p.estado)+'</h3></div><p class="price">'+money(p.total_centavos)+'</p></div>'+pasos(p)+
-    '<p class="notes">'+p.items.map(i=>esc(i.marca)+' '+esc(i.nombre)+' '+i.ml+' ml ×'+i.cantidad).join(' · ')+'</p><p class="notes">'+(p.entrega.tipo==='tienda'?'Recoger en '+esc(p.entrega.sucursal.nombre)+', '+esc(p.entrega.sucursal.direccion)+'. '+esc(p.entrega.sucursal.horario)+'.':'Envío a domicilio'+(p.envio_centavos?' ('+money(p.envio_centavos)+')':' (gratis)')+'.')+' '+esc(PAGO_TXT[p.pago.metodo])+(p.saldo_centavos?' · pendiente de pago':' · pagado')+'</p></div>').join(''):'<p class="empty">Aún no tienes pedidos. <a href="#tienda">Ir a la tienda</a></p>')+
+    '<p class="notes">'+p.items.map(i=>esc(i.marca)+' '+esc(i.nombre)+' '+i.ml+' ml ×'+i.cantidad).join(' · ')+'</p><p class="notes">'+(p.entrega.tipo==='tienda'?'Recoger en '+esc(p.entrega.sucursal.nombre)+', '+esc(p.entrega.sucursal.direccion)+'. '+esc(p.entrega.sucursal.horario)+'.':'Envío a domicilio'+(p.envio_centavos?' ('+money(p.envio_centavos)+')':' (gratis)')+'.')+' '+esc(PAGO_TXT[p.pago.metodo])+(p.saldo_centavos?' · pendiente de pago':' · pagado')+'</p>'+(['Recibido','Preparando'].includes(p.estado)?'<p style="margin-top:12px"><button class="btn sm line cancelar" data-cancelar="'+esc(p._id)+'">Cancelar pedido</button></p>':'')+'</div>').join(''):'<p class="empty">Aún no tienes pedidos. <a href="#tienda">Ir a la tienda</a></p>')+
   '<p style="margin-top:18px"><button class="btn sm line" data-act="recargar-mis">Actualizar</button></p></section>'}
 
 // ---------- Empleado y administrador ----------
@@ -362,6 +363,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
     if(q>v.stock)return toast('Solo hay '+v.stock+' piezas de '+p.nombre+' '+ml+' ml',true);
     if(en)en.cantidad=q;else cart.push({producto_id:id,ml,cantidad:1});saveCart();cabecera();toast(p.marca+' '+p.nombre+' '+ml+' ml agregado al carrito');return}
   if(t.dataset.q){const [k,d]=t.dataset.q.split('|').map(Number),i=cart[k];if(d>0){const v=prod(i.producto_id).variantes.find(x=>x.ml===i.ml);if(i.cantidad+1>v.stock)return toast('No hay más piezas disponibles',true)}i.cantidad+=d;if(i.cantidad<1)cart.splice(k,1);saveCart();render();return}
+  if(t.dataset.cancelar){if(t.dataset.confirm!=='1'){t.dataset.confirm='1';t.textContent='¿Seguro que quieres cancelarlo? Toca otra vez';return}const id=t.dataset.cancelar;t.disabled=true;api('/mis-pedidos/'+encodeURIComponent(id)+'/cancelar',{method:'POST'}).then(()=>{toast('Pedido '+id+' cancelado');misPedidos=null;cargarTienda();render()}).catch(e=>{toast(e.message,true);misPedidos=null;render()});return}
   if(t.dataset.pay){const id=t.dataset.pay;accion(()=>api('/pedidos/'+encodeURIComponent(id)+'/pago',{method:'POST'}),'Pago registrado',recPedidos);return}
   if(t.dataset.guardar){const k=t.dataset.guardar,[id,ml]=k.split('|'),pr=document.querySelector('[data-precio="'+CSS.escape(k)+'"]').value,st=document.querySelector('[data-stock="'+CSS.escape(k)+'"]').value;
     const precio=Math.round(parseFloat(String(pr).replace(/[^0-9.]/g,''))*100),stock=Number(st);
