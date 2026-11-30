@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ámbar · Casa de Perfumes</title>
+<title>Ámbar · Perfumería en línea</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap">
 <style>
 /* VOICE: a boutique perfume house, hushed and elegant, few hues, fine detail.
@@ -108,6 +108,18 @@ td.nw{white-space:nowrap}
 .empty{color:var(--soft);padding:16px 0}
 .done{text-align:center;padding:30px 10px}
 .done .price{font-size:40px}
+.perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.perks div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.perks b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:22px}
+.perks span{font-size:14px;color:var(--soft)}
+.filters{display:grid;gap:4px;margin-bottom:18px}.filters .chips{margin:12px 0 0}
+.note-box{background:var(--bg2);border-radius:14px;padding:14px 16px;margin-top:10px;font-size:15px;line-height:1.5}
+.row2{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end}
+.steps{list-style:none;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;counter-reset:s}
+.steps li{border-top:4px solid var(--line);padding-top:8px;font-size:14px;color:var(--soft)}
+.steps li.on{border-color:var(--goldBg);color:var(--ink);font-weight:600}
+.owe{color:var(--bad);font-weight:600}.paid{color:var(--ok);font-weight:600}
+@media(max-width:700px){.perks{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 footer{border-top:1px solid var(--line);margin-top:40px;padding:22px max(4vw,16px);text-align:center;font-size:13px;color:var(--soft)}
 @media(max-width:860px){.heroin,.cols{grid-template-columns:minmax(0,1fr)}.shelf{min-height:0;padding-top:10px}.heroin>div:first-child{padding-bottom:8px!important}.why{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}.lvl{grid-template-columns:90px minmax(0,1fr) 52px}.cloud span{display:none}}
@@ -118,25 +130,24 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:22px max(4vw,16p
 </head>
 <body>
 <header class="bar"><div class="barin">
-<a class="logo" href="#tienda">Ámbar <i>casa de perfumes</i></a>
+<a class="logo" href="#tienda">Ámbar <i>perfumería</i></a>
 <nav aria-label="Secciones">
 <a href="#tienda" data-v="tienda">Tienda</a>
-<a href="#crea" data-v="crea">Crea tu fragancia</a>
+<a href="#rastrear" data-v="rastrear">Rastrear pedido</a>
 <a href="#carrito" data-v="carrito">Carrito <span class="count" id="cc">0</span></a>
 <a href="#panel" data-v="panel">Panel y bitácora</a>
 </nav>
 <div class="cloud" title="Base de datos no relacional en la nube"><i class="dot" id="dot"></i><span id="cloudtxt">MongoDB Atlas · conectado</span></div>
 </div></header>
 <main id="main"></main>
-<footer>Ámbar · Casa de Perfumes. Proyecto escolar: los datos se guardan en una base de datos NoSQL en la nube (MongoDB Atlas) a través de un servidor en Netlify.</footer>
+<footer>Ámbar · Perfumería en línea. Proyecto escolar: precios de ejemplo; las marcas pertenecen a sus dueños. Los pedidos se guardan en una base de datos NoSQL en la nube (MongoDB Atlas) a través de un servidor en Netlify.</footer>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>'$'+(c/100).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
-const NOTAS={salida:['Bergamota','Limón','Mandarina','Pimienta rosa','Menta'],corazon:['Rosa','Jazmín','Azahar','Lavanda','Peonía'],fondo:['Ámbar','Vainilla','Sándalo','Cedro','Almizcle blanco','Pachulí']};
-const PRECIO_PERS={30:99000,50:149000,100:229000};
-const ESTADOS=['Recibido','Preparando','Listo','Enviado','Entregado','Cancelado'];
+const ESTADOS=['Recibido','Preparando','Listo para recoger','Enviado','Entregado','Cancelado'];
+const PAGO_TXT={pago_en_tienda:'Pago en tienda al recoger',contra_entrega:'Pago contra entrega',transferencia:'Transferencia bancaria'};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
 
 function bottle(color,shape,s=1){
@@ -148,11 +159,10 @@ function bottle(color,shape,s=1){
   '<g fill="'+esc(color)+'">'+body+'</g><g fill="url(#g'+s+')">'+body+'</g>'+
   '<rect x="40" y="104" width="40" height="18" rx="2" fill="#F6F0E8" opacity=".9"/><rect x="46" y="111" width="28" height="3" fill="#3B2140" opacity=".6"/></svg>'}
 
-let productos=[],panel=null,usuarios=[],cart=[],ultimo=null,cargando=true,errorCarga='';
-try{cart=JSON.parse(localStorage.getItem('ambar-cart'))||[]}catch(e){cart=[]}
-let fam='Todas',colTab='pedidos',bitFiltro='todas',pin=ss.get('ambar-pin'),usuario=ss.get('ambar-usr')||'elena.duena',ocupado=false;
-let pers={nombre:'Mi firma',ml:50,pct:{salida:30,corazon:40,fondo:30},sel:{salida:['Bergamota'],corazon:['Jazmín'],fondo:['Ámbar']}};
-const saveCart=()=>{try{localStorage.setItem('ambar-cart',JSON.stringify(cart))}catch(e){}};
+let productos=[],envioCfg={costo_centavos:9900,gratis_desde_centavos:150000},sucursal=null,panel=null,usuarios=[],cart=[],ultimo=null,rastreo=null,cargando=true,errorCarga='';
+try{cart=JSON.parse(localStorage.getItem('ambar-cart-v2'))||[]}catch(e){cart=[]}
+let genero='Todos',marca='Todas',buscar='',colTab='pedidos',bitFiltro='todas',pin=ss.get('ambar-pin'),usuario=ss.get('ambar-usr')||'elena.duena',ocupado=false,entrega='tienda';
+const saveCart=()=>{try{localStorage.setItem('ambar-cart-v2',JSON.stringify(cart))}catch(e){}};
 
 async function api(path,opt={}){const h={'content-type':'application/json'};if(pin){h['x-admin-pin']=pin;h['x-usuario']=usuario}
   const r=await fetch('/api'+path,{...opt,headers:h});let d;try{d=await r.json()}catch(e){d={error:'El servidor no respondió con datos'}}
@@ -161,113 +171,124 @@ function toast(t,bad){const el=document.getElementById('toast');el.textContent=t
 function nube(estado,txt){const d=document.getElementById('dot');d.style.background=estado==='ok'?'':'var(--bad)';d.classList.remove('sync');void d.offsetWidth;if(estado==='ok')d.classList.add('sync');document.getElementById('cloudtxt').textContent=txt}
 const hora=()=>new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
 
-async function cargarProductos(){try{productos=await api('/productos');errorCarga='';nube('ok','MongoDB Atlas · conectado')}catch(e){errorCarga=e.message;nube('err','Sin conexión a la base de datos')}cargando=false;limpiarCarrito();render()}
+async function cargarTienda(){try{const d=await api('/tienda');productos=d.productos;envioCfg=d.envio;sucursal=d.sucursal;errorCarga='';nube('ok','MongoDB Atlas · conectado')}catch(e){errorCarga=e.message;nube('err','Sin conexión a la base de datos')}cargando=false;limpiarCarrito();render()}
 async function cargarPanel(){try{panel=await api('/panel');nube('ok','MongoDB Atlas · leído '+hora())}catch(e){panel=null;if(e.status===401){pin=null;ss.del('ambar-pin')}toast(e.message,true)}render()}
-function limpiarCarrito(){cart=cart.filter(i=>i.tipo==='personalizada'||productos.some(p=>p._id===i.producto_id&&p.variantes.some(v=>v.ml===i.ml)));saveCart()}
+function limpiarCarrito(){cart=cart.filter(i=>productos.some(p=>p._id===i.producto_id&&p.variantes.some(v=>v.ml===i.ml)));saveCart()}
+const prod=id=>productos.find(p=>p._id===id);
+const precioItem=i=>{const p=prod(i.producto_id);return p?p.variantes.find(v=>v.ml===i.ml).precio_centavos:0};
+const subtotal=()=>cart.reduce((a,i)=>a+precioItem(i)*i.cantidad,0);
+const costoEnvio=()=>entrega==='envio'&&subtotal()<envioCfg.gratis_desde_centavos?envioCfg.costo_centavos:0;
 
+const VISTAS=['tienda','carrito','rastrear','panel'];
 const vista=()=>(location.hash||'#tienda').slice(1);
-function render(){const v=['tienda','crea','carrito','panel'].includes(vista())?vista():'tienda';
+function render(){const v=VISTAS.includes(vista())?vista():'tienda';
   document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   document.getElementById('cc').textContent=cart.reduce((a,i)=>a+i.cantidad,0);
-  document.getElementById('main').innerHTML=v==='tienda'?vTienda():v==='crea'?vCrea():v==='carrito'?vCarrito():vPanel();
-  if(v==='crea')updCrea()}
+  document.getElementById('main').innerHTML=v==='tienda'?vTienda():v==='carrito'?vCarrito():v==='rastrear'?vRastrear():vPanel()}
 
-function vTienda(){const fams=['Todas',...new Set(productos.map(p=>p.familia))];const lista=productos.filter(p=>fam==='Todas'||p.familia===fam);
-  const hero=productos.length?productos.slice(0,5):[{color:'#A65A1F',forma:'round'},{color:'#E9B949',forma:'tall'},{color:'#8C6A4F',forma:'rect'},{color:'#E3CF5C',forma:'facet'},{color:'#D58A9A',forma:'round'}];
-  return '<section class="hero"><div class="heroin"><div style="padding-bottom:clamp(28px,5vw,64px)"><h1>Fragancias que se quedan <i>en la memoria</i></h1><p>Perfumes de autor y fórmulas hechas a tu medida. Cada pedido, cliente y movimiento queda guardado en nuestra base de datos en la nube.</p><a class="btn gold" href="#crea" style="text-decoration:none;display:inline-block">Crea tu fragancia</a></div>'+
+function lista(){const q=buscar.trim().toLowerCase();return productos.filter(p=>(genero==='Todos'||p.genero===genero)&&(marca==='Todas'||p.marca===marca)&&(!q||(p.marca+' '+p.nombre+' '+p.familia+' '+p.notas.join(' ')).toLowerCase().includes(q)))}
+function tarjetas(){const l=lista();if(!l.length)return '<p class="empty">No encontramos perfumes con esos filtros.</p>';
+  return '<div class="grid">'+l.map((p,i)=>'<article class="prod"><div class="pic">'+(p.mas_vendido?'<span class="tag">Más vendido</span>':p.tester_disponible?'<span class="tag">Tester en tienda</span>':'')+bottle(p.color,p.forma,'p'+i)+'</div>'+
+    '<p class="fam">'+esc(p.marca)+'</p><h3>'+esc(p.nombre)+'</h3><p class="notes">'+esc(p.concentracion)+' · '+esc(p.genero)+' · '+esc(p.familia)+'</p><p class="notes">Notas: '+p.notas.map(esc).join(', ')+'</p>'+
+    '<div class="buy"><select data-ml="'+esc(p._id)+'" aria-label="Presentación de '+esc(p.nombre)+'">'+p.variantes.map(v=>'<option value="'+v.ml+'"'+(v.stock?'':' disabled')+'>'+v.ml+' ml · '+money(v.precio_centavos)+(v.stock?'':' · agotado')+'</option>').join('')+'</select><button class="btn sm" data-add="'+esc(p._id)+'"'+(p.variantes.some(v=>v.stock)?'':' disabled')+'>Agregar</button></div>'+
+    '<p class="stock'+(p.variantes.some(v=>v.stock<=3)?' low':'')+'">Disponibles: '+p.variantes.map(v=>v.ml+' ml: '+v.stock).join(' · ')+'</p></article>').join('')+'</div>'}
+function vTienda(){const generos=['Todos','Mujer','Hombre','Unisex'],marcas=['Todas',...[...new Set(productos.map(p=>p.marca))].sort()];
+  const hero=productos.length?productos.slice(0,5):[{color:'#1F3A5F',forma:'rect'},{color:'#E3B85C',forma:'round'},{color:'#3C4F6B',forma:'tall'},{color:'#2A2342',forma:'facet'},{color:'#D9A3B5',forma:'round'}];
+  return '<section class="hero"><div class="heroin"><div style="padding-bottom:clamp(28px,5vw,64px)"><h1>Tus perfumes favoritos, <i>originales</i></h1><p>Chanel, Dior, Carolina Herrera, Versace y más. Pide en línea y recíbelo en casa, o apártalo y recógelo en nuestra tienda.</p><button class="btn gold" data-act="vercat">Ver perfumes</button></div>'+
   '<div class="shelf">'+hero.map((p,i)=>bottle(p.color,p.forma,'h'+i)).join('')+'</div></div></section>'+
-  '<section class="wrap sec"><h2>Nuestra colección</h2><p class="lead">Elige por familia olfativa. Cada perfume es un documento en la colección <b>productos</b> de MongoDB Atlas, y no todos tienen los mismos campos.</p>'+
-  (cargando?'<p class="empty">Cargando la colección desde la nube…</p>':errorCarga?'<p class="empty">No se pudo leer la base de datos: '+esc(errorCarga)+'. <button class="btn sm line" data-act="recargar">Reintentar</button></p>':
-  '<div class="chips">'+fams.map(f=>'<button data-fam="'+esc(f)+'" aria-pressed="'+(f===fam)+'">'+esc(f)+'</button>').join('')+'</div>'+
-  '<div class="grid">'+lista.map((p,i)=>'<article class="prod"><div class="pic">'+(p.edicion_limitada?'<span class="tag">Edición limitada</span>':p.mas_vendido?'<span class="tag">Más vendido</span>':p.tester_disponible?'<span class="tag">Tester en tienda</span>':'')+bottle(p.color,p.forma,'p'+i)+'</div>'+
-    '<p class="fam">'+esc(p.familia)+'</p><h3>'+esc(p.nombre)+'</h3><p class="notes">'+(p.notas||[]).map(esc).join(' · ')+'</p>'+
-    '<div class="buy"><select data-ml="'+esc(p._id)+'" aria-label="Presentación de '+esc(p.nombre)+'">'+p.variantes.map(v=>'<option value="'+v.ml+'">'+v.ml+' ml · '+money(v.precio_centavos)+'</option>').join('')+'</select><button class="btn sm" data-add="'+esc(p._id)+'">Agregar</button></div>'+
-    '<p class="stock'+(p.variantes.some(v=>v.stock<=3)?' low':'')+'">Existencias: '+p.variantes.map(v=>v.ml+' ml: '+v.stock).join(' · ')+'</p></article>').join('')+'</div>')+'</section>'}
+  '<section class="wrap" style="padding-top:22px"><div class="perks"><div><b>Envío a domicilio</b><span>'+money(envioCfg.costo_centavos)+', gratis desde '+money(envioCfg.gratis_desde_centavos)+'</span></div><div><b>Recoge en tienda</b><span>'+esc(sucursal?sucursal.nombre:'Sucursal Centro')+', sin costo</span></div><div><b>Rastrea tu pedido</b><span>Con tu folio y teléfono</span></div></div></section>'+
+  '<section class="wrap sec" id="catalogo"><h2>Catálogo</h2><p class="lead">Cada perfume es un documento en la colección <b>productos</b> de MongoDB Atlas, con sus presentaciones, precios y existencias.</p>'+
+  (cargando?'<p class="empty">Cargando el catálogo desde la nube…</p>':errorCarga?'<p class="empty">No se pudo leer la base de datos: '+esc(errorCarga)+'. <button class="btn sm line" data-act="recargar">Reintentar</button></p>':
+  '<div class="filters"><div class="chips">'+generos.map(g=>'<button data-gen="'+g+'" aria-pressed="'+(g===genero)+'">'+g+'</button>').join('')+'</div>'+
+  '<div class="two"><div><label for="fm">Marca</label><select id="fm">'+marcas.map(m=>'<option'+(m===marca?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></div><div><label for="fq">Buscar</label><input id="fq" type="search" placeholder="Nombre, marca o nota" value="'+esc(buscar)+'"></div></div></div>'+
+  '<div id="tarjetas">'+tarjetas()+'</div><p class="notes" style="margin-top:18px">Precios de ejemplo para un proyecto escolar.</p>')+'</section>'}
 
-function vCrea(){return '<section class="wrap sec"><h2>Crea tu fragancia</h2><p class="lead">Elige notas para cada nivel de la pirámide y reparte los porcentajes. El servidor solo acepta fórmulas que suman exactamente 100%.</p>'+
-  '<div class="cols"><div class="panel"><label for="pn">Nombre de tu fragancia</label><input id="pn" value="'+esc(pers.nombre)+'" maxlength="30">'+
-  '<label style="margin-top:18px">Pirámide olfativa</label><div class="pyr">'+[['salida','Salida'],['corazon','Corazón'],['fondo','Fondo']].map(([k,t])=>
-  '<div class="lvl"><b>'+t+'</b><input type="range" min="0" max="100" step="5" data-pct="'+k+'" value="'+pers.pct[k]+'" aria-label="Porcentaje de '+t+'"><span id="v-'+k+'">'+pers.pct[k]+'%</span><div class="picks">'+NOTAS[k].map(n=>'<button data-nota="'+k+'|'+esc(n)+'" aria-pressed="'+pers.sel[k].includes(n)+'">'+esc(n)+'</button>').join('')+'</div></div>').join('')+'</div>'+
-  '<p class="sum" id="psum"></p><label>Presentación</label><div class="radio">'+[30,50,100].map(m=>'<label><input type="radio" name="pml" value="'+m+'"'+(pers.ml===m?' checked':'')+'> '+m+' ml · '+money(PRECIO_PERS[m])+'</label>').join('')+'</div>'+
-  '<p style="margin-top:20px"><button class="btn gold" data-act="addpers">Agregar al carrito</button></p></div>'+
-  '<div class="panel"><h3 id="ptit"></h3><div class="tri" id="tri"></div><p class="lead" style="font-size:14px">Así viajará al servidor y se guardará dentro del pedido:</p><pre id="pjson"></pre></div></div></section>'}
-function updCrea(){const s=pers.pct.salida+pers.pct.corazon+pers.pct.fondo;const el=document.getElementById('psum');if(!el)return;
-  ['salida','corazon','fondo'].forEach(k=>document.getElementById('v-'+k).textContent=pers.pct[k]+'%');
-  el.textContent='Suma: '+s+'%'+(s===100?' · fórmula válida':' · debe sumar 100%');el.className='sum '+(s===100?'ok':'no');
-  document.getElementById('ptit').textContent=pers.nombre||'Sin nombre';
-  const w=[pers.pct.salida,pers.pct.corazon,pers.pct.fondo],cols=['#E3CF5C','#D58A9A','#A65A1F'],labs=['Salida','Corazón','Fondo'];
-  let y=10,svg='<svg viewBox="0 0 300 230" style="width:100%;max-width:340px" role="img" aria-label="Pirámide olfativa">';
-  w.forEach((p,i)=>{const h=Math.max(p,5)*2.1,top=y,bot=y+h,wt=20+top*1.1,wb=20+bot*1.1;svg+='<path d="M'+(150-wt/2)+' '+top+' L'+(150+wt/2)+' '+top+' L'+(150+wb/2)+' '+bot+' L'+(150-wb/2)+' '+bot+' Z" fill="'+cols[i]+'"/>';if(h>22)svg+='<text x="150" y="'+(top+h/2+5)+'" text-anchor="middle" font-size="13" font-family="Jost" fill="#2B1A2E">'+labs[i]+' '+p+'%</text>';y=bot+2});
-  document.getElementById('tri').innerHTML=svg+'</svg>';document.getElementById('pjson').textContent=JSON.stringify(persDoc(),null,2)}
-const persDoc=()=>({tipo:'personalizada',nombre:pers.nombre,ml:pers.ml,piramide:{salida:{notas:pers.sel.salida,pct:pers.pct.salida},corazon:{notas:pers.sel.corazon,pct:pers.pct.corazon},fondo:{notas:pers.sel.fondo,pct:pers.pct.fondo}},cantidad:1});
-
-const precioItem=i=>{if(i.tipo==='personalizada')return PRECIO_PERS[i.ml];const p=productos.find(x=>x._id===i.producto_id);return p?p.variantes.find(v=>v.ml===i.ml).precio_centavos:0};
 function vCarrito(){if(ultimo)return vListo();
-  if(!cart.length)return '<section class="wrap sec"><h2>Tu carrito</h2><p class="empty">Todavía no agregas perfumes. <a href="#tienda">Ver la colección</a></p></section>';
-  const tot=cart.reduce((a,i)=>a+precioItem(i)*i.cantidad,0);
-  return '<section class="wrap sec"><h2>Tu carrito</h2><div class="cols"><div class="panel">'+cart.map((i,k)=>{const p=i.tipo==='producto'?productos.find(x=>x._id===i.producto_id):null;
-    return '<div class="item">'+(p?bottle(p.color,p.forma,'c'+k):bottle('#C9A25B','facet','c'+k))+'<div><b>'+esc(p?p.nombre:i.nombre)+'</b><br><span class="notes">'+(p?i.ml+' ml · '+esc(p.familia):'Personalizada · '+i.ml+' ml · '+['salida','corazon','fondo'].map(l=>i.piramide[l].notas.map(esc).join(', ')).join(' / '))+'</span></div><div style="text-align:right"><div class="price" style="font-size:22px">'+money(precioItem(i)*i.cantidad)+'</div><div class="qty"><button data-q="'+k+'|-1" aria-label="Quitar uno">−</button><span>'+i.cantidad+'</span><button data-q="'+k+'|1" aria-label="Agregar uno">+</button></div></div></div>'}).join('')+
-  '<div class="tot"><span>Total</span><b class="price">'+money(tot)+'</b></div><p class="notes" style="margin-top:8px">El servidor vuelve a calcular el total con los precios guardados en la base de datos.</p></div>'+
-  '<form class="panel" id="fcheck" novalidate><h3>Tus datos</h3><label for="cn">Nombre</label><input id="cn" autocomplete="name"><div class="two"><div><label for="ct">Teléfono</label><input id="ct" inputmode="tel" autocomplete="tel"></div><div><label for="ce">Correo</label><input id="ce" type="email" autocomplete="email"></div></div>'+
-  '<label>Entrega</label><div class="radio"><label><input type="radio" name="ent" value="tienda" checked> Recoger en tienda</label><label><input type="radio" name="ent" value="envio"> Envío a domicilio</label></div><div id="dirw" hidden><label for="cd">Dirección</label><input id="cd" autocomplete="street-address"></div>'+
-  '<label>Pago</label><div class="radio"><label><input type="radio" name="pago" value="total" checked> Pago completo</label><label><input type="radio" name="pago" value="apartado"> Apartar con 50%</label></div>'+
-  '<p style="margin-top:20px"><button class="btn gold" type="submit"'+(ocupado?' disabled':'')+'>'+(ocupado?'Guardando en la nube…':'Confirmar pedido')+'</button></p></form></div></section>'}
-function vListo(){const p=ultimo;
-  return '<section class="wrap sec"><div class="cols"><div class="panel done"><p class="fam">Pedido confirmado</p><h2>Gracias, '+esc(p.cliente_nombre)+'</h2><p class="lead" style="margin:10px auto">Tu folio es</p><p class="price">'+esc(p._id)+'</p><p class="lead" style="margin:10px auto">Pagado '+money(p.pagado_centavos)+' · Saldo '+money(p.saldo_centavos)+'</p><p style="margin-top:20px"><button class="btn line" data-act="seguir">Seguir comprando</button></p></div>'+
-  '<div class="panel"><h3>Documento guardado en MongoDB Atlas</h3><p class="lead" style="font-size:14px">Colección <b>pedidos</b>. Todo el pedido vive en un solo documento, sin cruzar tablas. La dirección va cifrada con AES-256.</p><pre>'+esc(JSON.stringify(p,null,2))+'</pre></div></div></section>'}
+  if(!cart.length)return '<section class="wrap sec"><h2>Tu carrito</h2><p class="empty">Todavía no agregas perfumes. <a href="#tienda">Ver el catálogo</a></p></section>';
+  const sub=subtotal(),env=costoEnvio();
+  return '<section class="wrap sec"><h2>Tu carrito</h2><div class="cols"><div class="panel">'+cart.map((i,k)=>{const p=prod(i.producto_id);
+    return '<div class="item">'+bottle(p.color,p.forma,'c'+k)+'<div><span class="fam">'+esc(p.marca)+'</span><br><b>'+esc(p.nombre)+'</b><br><span class="notes">'+esc(p.concentracion)+' · '+i.ml+' ml</span></div><div style="text-align:right"><div class="price" style="font-size:22px">'+money(precioItem(i)*i.cantidad)+'</div><div class="qty"><button data-q="'+k+'|-1" aria-label="Quitar uno">−</button><span>'+i.cantidad+'</span><button data-q="'+k+'|1" aria-label="Agregar uno">+</button></div></div></div>'}).join('')+
+  '<div class="tot"><span>Subtotal</span><span class="money">'+money(sub)+'</span></div><div class="tot" style="margin-top:6px"><span>Envío</span><span class="money">'+(entrega==='tienda'?'Recoges en tienda · $0':env?money(env):'Gratis')+'</span></div><div class="tot"><span>Total</span><b class="price">'+money(sub+env)+'</b></div>'+
+  (entrega==='envio'&&env?'<p class="notes" style="margin-top:6px">Te faltan '+money(envioCfg.gratis_desde_centavos-sub)+' para envío gratis.</p>':'')+'<p class="notes" style="margin-top:8px">El servidor vuelve a calcular el total con los precios guardados en la base de datos.</p></div>'+
+  '<form class="panel" id="fcheck" novalidate><h3>Completa tu pedido</h3><label for="cn">Nombre completo</label><input id="cn" autocomplete="name"><div class="two"><div><label for="ct">Teléfono (10 dígitos)</label><input id="ct" inputmode="tel" autocomplete="tel"></div><div><label for="ce">Correo (opcional)</label><input id="ce" type="email" autocomplete="email"></div></div>'+
+  '<label>¿Cómo lo quieres recibir?</label><div class="radio"><label><input type="radio" name="ent" value="tienda"'+(entrega==='tienda'?' checked':'')+'> Recoger en tienda</label><label><input type="radio" name="ent" value="envio"'+(entrega==='envio'?' checked':'')+'> Envío a domicilio</label></div>'+
+  (entrega==='tienda'?'<div class="note-box"><b>'+esc(sucursal?.nombre||'Sucursal Centro')+'</b><br>'+esc(sucursal?.direccion||'')+'<br>'+esc(sucursal?.horario||'')+'<br>Te avisamos cuando esté listo para recoger. Lleva tu folio.</div>':
+  '<label for="d1">Calle y número</label><input id="d1" autocomplete="address-line1"><div class="two"><div><label for="d2">Colonia</label><input id="d2"></div><div><label for="d3">Código postal</label><input id="d3" inputmode="numeric" maxlength="5" autocomplete="postal-code"></div></div><div class="two"><div><label for="d4">Ciudad</label><input id="d4" autocomplete="address-level2"></div><div><label for="d5">Referencias (opcional)</label><input id="d5"></div></div>')+
+  '<label>Forma de pago</label><div class="radio">'+(entrega==='tienda'?'<label><input type="radio" name="pago" value="pago_en_tienda" checked> Pagar en tienda al recoger</label>':'<label><input type="radio" name="pago" value="contra_entrega" checked> Pago contra entrega</label>')+'<label><input type="radio" name="pago" value="transferencia"> Transferencia bancaria</label></div>'+
+  '<p class="notes" style="margin-top:8px">No pedimos datos de tarjeta en la página. El personal registra el pago cuando lo recibe.</p>'+
+  '<p style="margin-top:18px"><button class="btn gold" type="submit"'+(ocupado?' disabled':'')+'>'+(ocupado?'Guardando en la nube…':'Confirmar pedido')+'</button></p></form></div></section>'}
+function vListo(){const p=ultimo,t=p.entrega.tipo==='tienda';
+  return '<section class="wrap sec"><div class="cols"><div class="panel done"><p class="fam">Pedido confirmado</p><h2>Gracias, '+esc(p.cliente_nombre)+'</h2><p class="lead" style="margin:10px auto">Tu folio es</p><p class="price">'+esc(p._id)+'</p>'+
+  '<p class="lead" style="margin:10px auto">Total '+money(p.total_centavos)+' · '+esc(PAGO_TXT[p.pago.metodo])+'</p><p class="lead" style="margin:10px auto">'+(t?'Te avisamos cuando esté listo para recoger en '+esc(sucursal?.nombre||'la tienda')+'.':'Lo preparamos y te avisamos cuando salga a tu domicilio.')+'</p>'+
+  '<p style="margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn line" href="#rastrear" style="text-decoration:none">Rastrear mi pedido</a><button class="btn line" data-act="seguir">Seguir comprando</button></p></div>'+
+  '<div class="panel"><h3>Documento guardado en MongoDB Atlas</h3><p class="lead" style="font-size:14px">Colección <b>pedidos</b>: todo el pedido vive en un solo documento, sin cruzar tablas. '+(t?'':'La dirección va cifrada con AES-256.')+'</p><pre>'+esc(JSON.stringify(p,null,2))+'</pre></div></div></section>'}
+
+function vRastrear(){const r=rastreo;let res='';
+  if(r){const pasos=['Recibido','Preparando',r.entrega.tipo==='tienda'?'Listo para recoger':'Enviado','Entregado'],idx=pasos.indexOf(r.estado);
+    res='<div class="panel" style="margin-top:20px"><div class="row2"><div><p class="fam">Pedido '+esc(r._id)+'</p><h3>'+esc(r.estado)+'</h3></div><p class="price">'+money(r.total_centavos)+'</p></div>'+
+    (r.estado==='Cancelado'?'<p class="empty">Este pedido fue cancelado.</p>':'<ol class="steps">'+pasos.map((s,i)=>'<li class="'+(i<=idx?'on':'')+'">'+esc(s)+'</li>').join('')+'</ol>')+
+    '<p class="notes">'+r.items.map(i=>esc(i.marca)+' '+esc(i.nombre)+' '+i.ml+' ml ×'+i.cantidad).join(' · ')+'</p><p class="notes">'+(r.entrega.tipo==='tienda'?'Recoger en '+esc(r.entrega.sucursal.nombre)+', '+esc(r.entrega.sucursal.direccion)+'. '+esc(r.entrega.sucursal.horario)+'.':'Envío a domicilio.')+' Pago: '+esc(PAGO_TXT[r.pago.metodo])+(r.saldo_centavos?' · pendiente '+money(r.saldo_centavos):' · pagado')+'</p></div>'}
+  return '<section class="wrap sec"><h2>Rastrea tu pedido</h2><p class="lead">Escribe tu folio y el teléfono con el que hiciste el pedido. El servidor compara la huella del teléfono, sin mostrar el número.</p><form class="panel" id="frast" style="max-width:560px;margin-top:20px" novalidate><div class="two"><div><label for="rf">Folio</label><input id="rf" placeholder="AMB-260001" autocapitalize="characters"></div><div><label for="rt">Teléfono</label><input id="rt" inputmode="tel"></div></div><p style="margin-top:16px"><button class="btn" type="submit">Buscar</button></p></form>'+res+'</section>'}
 
 function vLogin(){return '<section class="wrap sec"><h2>Panel de la tienda</h2><p class="lead">Solo el personal entra aquí. La contraseña se revisa en el servidor, nunca en la página.</p><form class="panel" id="flogin" style="max-width:460px;margin-top:20px" novalidate><label for="lu">Usuario</label><select id="lu">'+(usuarios.length?usuarios:[{id:'elena.duena',nombre:'Elena',rol:'Dueña'},{id:'sofia.ventas',nombre:'Sofía',rol:'Ventas'}]).map(u=>'<option value="'+esc(u.id)+'"'+(u.id===usuario?' selected':'')+'>'+esc(u.nombre)+' · '+esc(u.rol)+'</option>').join('')+'</select><label for="lp">Contraseña</label><input id="lp" type="password" autocomplete="current-password"><p style="margin-top:18px"><button class="btn" type="submit">Entrar</button></p></form></section>'}
+function estadosPara(p){return ESTADOS.filter(e=>!(e==='Listo para recoger'&&p.entrega.tipo!=='tienda')&&!(e==='Enviado'&&p.entrega.tipo!=='envio'))}
 function vPanel(){if(!pin)return vLogin();if(!panel)return '<section class="wrap sec"><p class="empty">Leyendo la base de datos…</p></section>';
-  const C=panel.colecciones,activos=C.pedidos.filter(p=>p.estado!=='Cancelado');
-  const cobrado=activos.reduce((a,p)=>a+p.pagado_centavos,0),saldo=activos.reduce((a,p)=>a+p.saldo_centavos,0),bajo=C.productos.reduce((a,p)=>a+p.variantes.filter(v=>v.stock<=3).length,0);
+  const C=panel.colecciones,P=panel.pedidos,activos=P.filter(p=>p.estado!=='Cancelado');
+  const cobrado=activos.reduce((a,p)=>a+p.pagado_centavos,0),porCobrar=activos.reduce((a,p)=>a+p.saldo_centavos,0),recoger=P.filter(p=>p.estado==='Listo para recoger').length,bajo=C.productos.reduce((a,p)=>a+p.variantes.filter(v=>v.stock<=3).length,0);
   const bit=C.bitacora.filter(b=>bitFiltro==='todas'||b.coleccion===bitFiltro),cols=['productos','pedidos','clientes','usuarios','contadores','bitacora'],yo=(panel.usuarios.find(u=>u.id===usuario)||{});
-  return '<section class="wrap sec"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><div><h2>Panel de la tienda</h2><p class="lead">Datos en vivo desde una base de datos <b>no relacional (NoSQL)</b> en la nube: MongoDB Atlas.</p></div>'+
+  return '<section class="wrap sec"><div class="row2"><div><h2>Panel de la tienda</h2><p class="lead">Pedidos en línea en vivo desde una base de datos <b>no relacional (NoSQL)</b> en la nube: MongoDB Atlas.</p></div>'+
   '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="notes">Sesión: '+esc(yo.nombre||usuario)+' · '+esc(yo.rol||'')+'</span><button class="btn sm line" data-act="refrescar">Actualizar</button><button class="btn sm line" data-act="salir">Salir</button></div></div>'+
-  '<div class="kpis"><div class="kpi"><b>'+money(cobrado)+'</b><span>Cobrado</span></div><div class="kpi"><b style="color:var(--bad)">'+money(saldo)+'</b><span>Saldo por cobrar (apartados)</span></div><div class="kpi"><b>'+C.pedidos.length+'</b><span>Pedidos</span></div><div class="kpi"><b>'+bajo+'</b><span>Presentaciones con 3 o menos piezas</span></div></div>'+
-  '<div class="panel" style="margin-top:20px"><h3>Pedidos</h3>'+(C.pedidos.length?'<table class="stack"><thead><tr><th>Folio</th><th>Cliente</th><th>Artículos</th><th>Total</th><th>Saldo</th><th>Estado</th></tr></thead><tbody>'+C.pedidos.map(p=>'<tr><td class="nw">'+esc(p._id)+'</td><td>'+esc(p.cliente_nombre)+'</td><td>'+p.items.map(i=>esc(i.nombre)+' '+i.ml+' ml ×'+i.cantidad).join('<br>')+'</td><td class="nw">'+money(p.total_centavos)+'</td><td class="nw">'+money(p.saldo_centavos)+(p.saldo_centavos&&p.estado!=='Cancelado'?' <button class="btn sm line" data-liq="'+esc(p._id)+'">Liquidar</button>':'')+'</td><td><select data-est="'+esc(p._id)+'" data-ver="'+Number(p.version)+'" aria-label="Estado de '+esc(p._id)+'"'+(p.estado==='Cancelado'||p.estado==='Entregado'?' disabled':'')+'>'+ESTADOS.map(e=>'<option'+(e===p.estado?' selected':'')+'>'+e+'</option>').join('')+'</select></td></tr>').join('')+'</tbody></table>':'<p class="empty">Aún no hay pedidos. Compra algo en la tienda para verlo aquí.</p>')+'</div>'+
-  '<div class="panel" style="margin-top:20px"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><div><h3>Bitácora</h3><p class="lead" style="margin:0">Colección <b>bitacora</b>: el servidor registra automáticamente quién hizo cada cambio, en qué colección y a qué hora.</p></div><div style="min-width:200px"><label for="bf">Filtrar por colección</label><select id="bf">'+['todas','productos','pedidos','clientes'].map(c=>'<option'+(c===bitFiltro?' selected':'')+'>'+c+'</option>').join('')+'</select></div></div>'+
+  '<div class="kpis"><div class="kpi"><b>'+money(cobrado)+'</b><span>Cobrado</span></div><div class="kpi"><b style="color:var(--bad)">'+money(porCobrar)+'</b><span>Por cobrar</span></div><div class="kpi"><b>'+recoger+'</b><span>Listos para recoger</span></div><div class="kpi"><b>'+bajo+'</b><span>Presentaciones con 3 o menos piezas</span></div></div>'+
+  '<div class="panel" style="margin-top:20px"><h3>Pedidos en línea</h3>'+(P.length?'<table class="stack"><thead><tr><th>Folio</th><th>Cliente</th><th>Entrega</th><th>Artículos</th><th>Total</th><th>Pago</th><th>Estado</th></tr></thead><tbody>'+P.map(p=>{const d=p.direccion;
+    return '<tr><td class="nw">'+esc(p._id)+'</td><td>'+esc(p.cliente_nombre)+'<br><span class="notes">'+esc(p.telefono||'')+'</span></td><td>'+(p.entrega.tipo==='tienda'?'<b>Recoger en tienda</b>':'<b>Envío</b><br><span class="notes">'+(d?esc(d.calle)+', '+esc(d.colonia)+', CP '+esc(d.cp)+', '+esc(d.ciudad)+(d.referencias?' ('+esc(d.referencias)+')':''):'')+'</span>')+'</td>'+
+    '<td>'+p.items.map(i=>esc(i.marca)+' '+esc(i.nombre)+' '+i.ml+' ml ×'+i.cantidad).join('<br>')+'</td><td class="nw">'+money(p.total_centavos)+(p.envio_centavos?'<br><span class="notes">incl. envío '+money(p.envio_centavos)+'</span>':'')+'</td>'+
+    '<td>'+esc(PAGO_TXT[p.pago.metodo]||p.pago.metodo)+'<br>'+(p.saldo_centavos?'<span class="owe">Pendiente</span>'+(p.estado!=='Cancelado'?' <button class="btn sm line" data-pay="'+esc(p._id)+'">Registrar pago</button>':''):'<span class="paid">Pagado</span>')+'</td>'+
+    '<td><select data-est="'+esc(p._id)+'" data-ver="'+Number(p.version)+'" aria-label="Estado de '+esc(p._id)+'"'+(p.estado==='Cancelado'||p.estado==='Entregado'?' disabled':'')+'>'+estadosPara(p).map(e=>'<option'+(e===p.estado?' selected':'')+'>'+e+'</option>').join('')+'</select></td></tr>'}).join('')+'</tbody></table>':'<p class="empty">Aún no hay pedidos. Compra algo en la tienda para verlo aquí.</p>')+'</div>'+
+  '<div class="panel" style="margin-top:20px"><div class="row2"><div><h3>Bitácora</h3><p class="lead" style="margin:0">Colección <b>bitacora</b>: el servidor registra automáticamente quién hizo cada cambio, en qué colección y a qué hora.</p></div><div style="min-width:200px"><label for="bf">Filtrar por colección</label><select id="bf">'+['todas','productos','pedidos','clientes'].map(c=>'<option'+(c===bitFiltro?' selected':'')+'>'+c+'</option>').join('')+'</select></div></div>'+
   '<table class="stack" style="margin-top:12px"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Colección</th><th>Acción</th><th>Documento</th><th>Cambio</th></tr></thead><tbody>'+bit.slice(0,60).map(b=>'<tr><td class="nw">'+esc(b.fecha_texto)+'</td><td>'+esc(b.usuario)+'</td><td>'+esc(b.coleccion)+'</td><td><span class="op '+esc(b.accion)+'">'+esc(b.accion)+'</span></td><td class="nw">'+esc(b.documento)+'</td><td class="diff">'+esc(b.cambios)+'</td></tr>').join('')+'</tbody></table></div>'+
   '<div class="cols"><div class="panel"><h3>Base de datos en la nube</h3><p class="lead" style="margin:0">Las colecciones tal como están guardadas ahora mismo en MongoDB Atlas.</p><div class="ctabs">'+cols.map(c=>'<button data-col="'+c+'" aria-pressed="'+(c===colTab)+'">'+c+' ('+C[c].length+')</button>').join('')+'</div><pre>'+esc(JSON.stringify(C[colTab].slice(0,colTab==='bitacora'?15:50),null,2))+'</pre></div>'+
-  '<div class="panel"><h3>¿Por qué no relacional?</h3><p class="lead" style="margin:0">En una tabla todos los perfumes tendrían las mismas columnas. En NoSQL cada documento guarda solo lo que necesita:</p><div class="why"><pre>'+esc(JSON.stringify({_id:'brisa-mar',familia:'Fresco',variantes:'[…]'},null,1))+'</pre><pre>'+esc(JSON.stringify({_id:'tabaco-miel',familia:'Oriental',variantes:'[…]',edicion_limitada:{unidades:200}},null,1))+'</pre></div>'+
-  '<p class="lead" style="font-size:15px">Los montos se guardan en centavos enteros. Teléfonos y direcciones van cifrados con AES-256 y el cliente se busca por una huella del teléfono. MongoDB rechaza pedidos que no cumplen su esquema y ventas sin stock.</p><p style="margin-top:14px"><button class="btn line sm" data-act="reset">Reiniciar base de datos con datos de ejemplo</button></p></div></div></section>'}
+  '<div class="panel"><h3>¿Por qué no relacional?</h3><p class="lead" style="margin:0">Un pedido para recoger y uno con envío guardan campos distintos, y cada uno vive completo en su propio documento:</p><div class="why"><pre>'+esc(JSON.stringify({_id:'AMB-260001',entrega:{tipo:'tienda',sucursal:'Centro'},pago:{metodo:'pago_en_tienda'}},null,1))+'</pre><pre>'+esc(JSON.stringify({_id:'AMB-260002',entrega:{tipo:'envio',direccion_cifrada:'aes256:…'},envio_centavos:9900},null,1))+'</pre></div>'+
+  '<p class="lead" style="font-size:15px">Los montos se guardan en centavos enteros. Teléfonos y direcciones van cifrados con AES-256, el cliente se busca por una huella del teléfono y MongoDB rechaza pedidos que no cumplen su esquema o que piden más piezas de las que hay.</p><p style="margin-top:14px"><button class="btn line sm" data-act="reset">Reiniciar base de datos con datos de ejemplo</button></p></div></div></section>'}
 
-async function confirmar(){const g=id=>document.getElementById(id).value.trim(),nom=g('cn'),tel=g('ct'),mail=g('ce'),env=document.querySelector('[name=ent]:checked').value==='envio',dir=g('cd'),apartado=document.querySelector('[name=pago]:checked').value==='apartado';
-  if(!nom)return toast('Escribe tu nombre',true);if(tel.replace(/\D/g,'').length<10)return toast('El teléfono debe tener 10 dígitos',true);if(env&&!dir)return toast('Escribe la dirección de envío',true);
+async function confirmar(){const g=id=>(document.getElementById(id)?.value||'').trim(),nom=g('cn'),tel=g('ct').replace(/\D/g,''),mail=g('ce'),pago=document.querySelector('[name=pago]:checked')?.value;
+  if(!nom)return toast('Escribe tu nombre',true);if(tel.length!==10)return toast('El teléfono debe tener 10 dígitos',true);
+  const dir=entrega==='envio'?{calle:g('d1'),colonia:g('d2'),cp:g('d3'),ciudad:g('d4'),referencias:g('d5')}:null;
+  if(dir&&(!dir.calle||!dir.colonia||!dir.ciudad))return toast('Completa la dirección de envío',true);if(dir&&!/^\d{5}$/.test(dir.cp))return toast('El código postal debe tener 5 dígitos',true);
   ocupado=true;render();
-  try{const p=await api('/pedidos',{method:'POST',body:JSON.stringify({cliente:{nombre:nom,telefono:tel,correo:mail},entrega:{tipo:env?'envio':'tienda',direccion:dir},pago:apartado?'apartado':'total',items:cart})});
-    cart=[];saveCart();ultimo=p;nube('ok','MongoDB Atlas · guardado '+hora());toast('Pedido '+p._id+' guardado en la nube');productos=await api('/productos').catch(()=>productos)}
+  try{const p=await api('/pedidos',{method:'POST',body:JSON.stringify({cliente:{nombre:nom,telefono:tel,correo:mail},entrega:{tipo:entrega,direccion:dir},pago,items:cart.map(i=>({producto_id:i.producto_id,ml:i.ml,cantidad:i.cantidad}))})});
+    cart=[];saveCart();ultimo=p;nube('ok','MongoDB Atlas · guardado '+hora());toast('Pedido '+p._id+' guardado en la nube');cargarTienda()}
   catch(e){toast('Rechazado: '+e.message,true)}
   ocupado=false;render();scrollTo(0,0)}
-async function accion(fn,ok){try{await fn();toast(ok);await cargarPanel();cargarProductos()}catch(e){toast('Rechazado: '+e.message,true);await cargarPanel()}}
+async function accion(fn,ok){try{await fn();toast(ok);await cargarPanel();cargarTienda()}catch(e){toast('Rechazado: '+e.message,true);await cargarPanel()}}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.fam){fam=t.dataset.fam;render();return}
+  if(t.dataset.gen){genero=t.dataset.gen;render();return}
   if(t.dataset.col){colTab=t.dataset.col;render();return}
-  if(t.dataset.add){const id=t.dataset.add,ml=+document.querySelector('[data-ml="'+CSS.escape(id)+'"]').value,p=productos.find(x=>x._id===id),v=p.variantes.find(x=>x.ml===ml),en=cart.find(i=>i.producto_id===id&&i.ml===ml),q=(en?en.cantidad:0)+1;
-    if(q>v.stock)return toast('Solo quedan '+v.stock+' piezas de '+p.nombre+' '+ml+' ml',true);
-    if(en)en.cantidad=q;else cart.push({tipo:'producto',producto_id:id,ml,cantidad:1});saveCart();render();toast(p.nombre+' '+ml+' ml agregado al carrito');return}
-  if(t.dataset.nota){const [k,n]=t.dataset.nota.split('|'),s=pers.sel[k];if(s.includes(n)){if(s.length>1)s.splice(s.indexOf(n),1)}else{if(s.length>=3)return toast('Máximo 3 notas por nivel',true);s.push(n)}t.setAttribute('aria-pressed',s.includes(n));updCrea();return}
-  if(t.dataset.q){const [k,d]=t.dataset.q.split('|').map(Number),i=cart[k];if(d>0&&i.tipo==='producto'){const v=productos.find(x=>x._id===i.producto_id).variantes.find(x=>x.ml===i.ml);if(i.cantidad+1>v.stock)return toast('No hay más existencias',true)}i.cantidad+=d;if(i.cantidad<1)cart.splice(k,1);saveCart();render();return}
-  if(t.dataset.liq){const id=t.dataset.liq;accion(()=>api('/pedidos/'+encodeURIComponent(id)+'/liquidar',{method:'POST'}),'Saldo liquidado');return}
+  if(t.dataset.add){const id=t.dataset.add,ml=+document.querySelector('[data-ml="'+CSS.escape(id)+'"]').value,p=prod(id),v=p.variantes.find(x=>x.ml===ml),en=cart.find(i=>i.producto_id===id&&i.ml===ml),q=(en?en.cantidad:0)+1;
+    if(q>v.stock)return toast('Solo hay '+v.stock+' piezas de '+p.nombre+' '+ml+' ml',true);
+    if(en)en.cantidad=q;else cart.push({producto_id:id,ml,cantidad:1});saveCart();document.getElementById('cc').textContent=cart.reduce((a,i)=>a+i.cantidad,0);toast(p.marca+' '+p.nombre+' '+ml+' ml agregado al carrito');return}
+  if(t.dataset.q){const [k,d]=t.dataset.q.split('|').map(Number),i=cart[k];if(d>0){const v=prod(i.producto_id).variantes.find(x=>x.ml===i.ml);if(i.cantidad+1>v.stock)return toast('No hay más piezas disponibles',true)}i.cantidad+=d;if(i.cantidad<1)cart.splice(k,1);saveCart();render();return}
+  if(t.dataset.pay){const id=t.dataset.pay;accion(()=>api('/pedidos/'+encodeURIComponent(id)+'/pago',{method:'POST'}),'Pago registrado');return}
   const a=t.dataset.act;
-  if(a==='addpers'){const s=pers.pct.salida+pers.pct.corazon+pers.pct.fondo;if(s!==100)return toast('La fórmula suma '+s+'%. Debe sumar exactamente 100%',true);if(!pers.nombre.trim())return toast('Ponle nombre a tu fragancia',true);cart.push(structuredClone(persDoc()));saveCart();render();toast(pers.nombre+' agregada al carrito');return}
+  if(a==='vercat'){document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});return}
   if(a==='seguir'){ultimo=null;location.hash='#tienda';return}
-  if(a==='recargar'){cargando=true;render();cargarProductos()}
+  if(a==='recargar'){cargando=true;render();cargarTienda()}
   if(a==='refrescar')cargarPanel();
   if(a==='salir'){pin=null;panel=null;ss.del('ambar-pin');render()}
   if(a==='reset'){if(t.dataset.confirm!=='1'){t.dataset.confirm='1';t.textContent='¿Seguro? Se borran todos los pedidos. Toca otra vez';return}accion(()=>api('/reiniciar',{method:'POST'}),'Base de datos reiniciada')}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pct){pers.pct[t.dataset.pct]=+t.value;updCrea()}if(t.id==='pn'){pers.nombre=t.value;updCrea()}});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){buscar=e.target.value;document.getElementById('tarjetas').innerHTML=tarjetas()}});
 document.addEventListener('change',e=>{const t=e.target;
-  if(t.name==='pml'){pers.ml=+t.value;updCrea()}
-  if(t.name==='ent')document.getElementById('dirw').hidden=t.value!=='envio';
+  if(t.id==='fm'){marca=t.value;document.getElementById('tarjetas').innerHTML=tarjetas()}
+  if(t.name==='ent'){const keep={};['cn','ct','ce'].forEach(id=>keep[id]=document.getElementById(id)?.value||'');entrega=t.value;render();Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v})}
   if(t.id==='bf'){bitFiltro=t.value;render()}
   if(t.dataset.est){const id=t.dataset.est;accion(()=>api('/pedidos/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({estado:t.value,version:+t.dataset.ver})}),'Estado actualizado en la nube')}});
-document.addEventListener('submit',e=>{e.preventDefault();
+document.addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.id==='fcheck'&&!ocupado)confirmar();
+  if(e.target.id==='frast'){const f=document.getElementById('rf').value,tl=document.getElementById('rt').value;const back=()=>{render();document.getElementById('rf').value=f;document.getElementById('rt').value=tl};try{rastreo=await api('/rastreo',{method:'POST',body:JSON.stringify({folio:f,telefono:tl})});back()}catch(err){rastreo=null;back();toast(err.message,true)}}
   if(e.target.id==='flogin'){pin=document.getElementById('lp').value;usuario=document.getElementById('lu').value;ss.set('ambar-usr',usuario);ss.set('ambar-pin',pin);panel=null;render();cargarPanel()}});
-addEventListener('hashchange',()=>{if(vista()!=='carrito')ultimo=null;if(vista()==='panel'&&pin&&!panel)cargarPanel();render();scrollTo(0,0)});
-render();cargarProductos();api('/usuarios').then(u=>{usuarios=u;if(vista()==='panel'&&!pin)render()}).catch(()=>{});
+addEventListener('hashchange',()=>{const v=vista();if(v!=='carrito')ultimo=null;if(v==='panel'&&pin&&!panel)cargarPanel();render();scrollTo(0,0)});
+render();cargarTienda();api('/usuarios').then(u=>{usuarios=u;if(vista()==='panel'&&!pin)render()}).catch(()=>{});
 if(vista()==='panel'&&pin)cargarPanel();
 }
 </script>
