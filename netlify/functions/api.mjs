@@ -87,7 +87,7 @@ const PRODUCTOS = [
 const ENVIO_CENTAVOS = 9900;
 const ENVIO_GRATIS_DESDE = 150000;
 const SUCURSAL = { nombre: 'Ámbar · Sucursal Centro', direccion: 'Av. Madero 45, Centro, CDMX', horario: 'Lunes a sábado de 10:00 a 20:00' };
-const PAGOS = { tienda: ['pago_en_tienda', 'transferencia'], envio: ['contra_entrega', 'transferencia'] };
+const PAGOS = { tienda: ['contra_entrega'], envio: ['contra_entrega'] }; // solo pago contra entrega
 const ESTADOS = ['Recibido', 'Preparando', 'Listo para recoger', 'Enviado', 'Entregado', 'Cancelado'];
 // Personal: cada rol tiene su propia contraseña (variables de entorno en Netlify).
 const USUARIOS = [['administrador', 'Administrador', 'admin', 'administrador@ambar.mx'], ['empleado', 'Empleado', 'empleado', 'empleado@ambar.mx']];
