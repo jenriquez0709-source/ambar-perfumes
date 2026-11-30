@@ -54,7 +54,8 @@ Reglas que cumple el sistema: montos en centavos enteros, no se vende sin stock 
 |---|---|
 | `MONGODB_URI` | La cadena de conexión del paso 1 |
 | `CLAVE_CIFRADO` | 64 caracteres hexadecimales (0-9, a-f). Es la llave AES-256. Si cambia, los teléfonos ya guardados no se podrán leer. |
-| `ADMIN_PIN` | La contraseña del panel (el personal la escribe al entrar) |
+| `ADMIN_PIN` | Contraseña del administrador |
+| `EMPLEADO_PASS` | Contraseña del empleado |
 | `MONGODB_DB` | `ambar` (opcional) |
 
    Para generar `CLAVE_CIFRADO` con Node instalado: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
@@ -79,15 +80,28 @@ Reglas que cumple el sistema: montos en centavos enteros, no se vende sin stock 
 
 Los errores del servidor se ven en Netlify → *Logs* → *Functions* → `api`.
 
+## Roles
+
+| Rol | Cómo entra | Qué ve |
+|---|---|---|
+| Visitante | Sin cuenta | Tienda y carrito. Para comprar debe iniciar sesión o crear cuenta. |
+| Cliente | Correo y contraseña (crea su cuenta en la página) | Tienda, carrito y "Mis pedidos" con el estado de cada uno. |
+| Empleado | Usuario "Empleado" · contraseña `EMPLEADO_PASS` | Pedidos (cambiar estado, registrar pago), inventario solo lectura y su propia bitácora. |
+| Administrador | Usuario "Administrador" · contraseña `ADMIN_PIN` | Resumen con ventas, pedidos, inventario editable, bitácora completa y explorador de la base de datos. |
+
+El servidor revisa el rol en cada acción con una sesión firmada; la página solo muestra el menú de cada rol.
+
 ## Rutas de la API
 
 | Método | Ruta | Quién | Qué hace |
 |---|---|---|---|
-| GET | /api/salud | todos | Prueba la conexión con Atlas |
-| GET | /api/tienda | todos | Catálogo, costo de envío y datos de la sucursal (crea el catálogo si no existe) |
-| POST | /api/pedidos | todos | Crea un pedido en una transacción: resta stock, registra cliente, folio y bitácora |
-| POST | /api/rastreo | todos | Estado de un pedido con folio + teléfono |
-| GET | /api/panel | personal (contraseña) | Pedidos con teléfono y dirección descifrados, colecciones y bitácora |
-| PATCH | /api/pedidos/:folio | personal (contraseña) | Cambia el estado (con bloqueo por versión) |
-| POST | /api/pedidos/:folio/pago | personal (contraseña) | Registra el pago del pedido |
-| POST | /api/reiniciar | personal (contraseña) | Borra todo y vuelve a cargar el catálogo de ejemplo |
+| GET | /api/tienda | todos | Catálogo, costo de envío y sucursal |
+| POST | /api/registro · /api/login | todos | Crear cuenta de cliente · iniciar sesión (cliente o personal) |
+| POST | /api/pedidos | cliente | Crea el pedido en una transacción (stock, folio, bitácora) |
+| GET | /api/mis-pedidos | cliente | Pedidos del cliente |
+| GET · PATCH | /api/pedidos · /api/pedidos/:folio | empleado, admin | Lista de pedidos · cambiar estado |
+| POST | /api/pedidos/:folio/pago | empleado, admin | Registrar pago |
+| GET | /api/bitacora | empleado (solo la suya), admin (completa) | Bitácora |
+| PATCH | /api/productos/:id | admin | Cambiar precio y existencias |
+| GET | /api/resumen · /api/colecciones | admin | Ventas con agregaciones · explorador de la base |
+| POST | /api/reiniciar | admin | Vuelve a cargar los datos de ejemplo |
