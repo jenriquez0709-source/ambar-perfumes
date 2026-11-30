@@ -281,13 +281,12 @@ function vListo(){const p=ultimo,t=p.entrega.tipo==='tienda';
   '<p class="lead" style="margin:10px auto">Total '+money(p.total_centavos)+' · '+esc(PAGO_TXT[p.pago.metodo])+'</p><p class="lead" style="margin:10px auto">'+(t?'Te avisamos cuando esté listo para recoger en '+esc(sucursal?.nombre||'la tienda')+'.':'Lo preparamos y te avisamos cuando salga a tu domicilio.')+'</p>'+
   '<p style="margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn line" href="#mis-pedidos" style="text-decoration:none">Ver mis pedidos</a><button class="btn line" data-act="seguir">Seguir comprando</button></p></div></section>'}
 
-function vEntrar(){const cli=modoEntrar==='cliente',reg=modoCliente==='registro';
-  return '<section class="wrap sec"><div class="entrar"><div class="tabs2"><button data-modo="cliente" aria-pressed="'+cli+'">Soy cliente</button><button data-modo="personal" aria-pressed="'+!cli+'">Personal de la tienda</button></div>'+
-  (cli?'<form class="panel" id="fcliente" novalidate><h3>'+(reg?'Crea tu cuenta':'Inicia sesión')+'</h3>'+
+function vEntrar(){const reg=modoCliente==='registro';
+  return '<section class="wrap sec"><div class="entrar">'+
+  ('<form class="panel" id="fcliente" novalidate><h3>'+(reg?'Crea tu cuenta':'Inicia sesión')+'</h3>'+(reg?'':'<p class="notes">Clientes y personal de la tienda entran aquí. Te llevamos a tu sección según tu cuenta.</p>')+
     (reg?'<label for="rn">Nombre completo</label><input id="rn" autocomplete="name"><label for="rt">Teléfono (10 dígitos)</label><input id="rt" inputmode="tel" autocomplete="tel">':'')+
-    '<label for="rc">Correo</label><input id="rc" type="email" autocomplete="email"><label for="rp">Contraseña'+(reg?' (mínimo 6 caracteres)':'')+'</label><input id="rp" type="password" autocomplete="'+(reg?'new-password':'current-password')+'">'+
-    '<p style="margin-top:18px"><button class="btn gold" type="submit">'+(reg?'Crear cuenta':'Entrar')+'</button></p><p class="notes" style="margin-top:12px">'+(reg?'¿Ya tienes cuenta? <button type="button" class="link" data-cli="login">Inicia sesión</button>':'¿Primera vez? <button type="button" class="link" data-cli="registro">Crea tu cuenta</button>')+'</p></form>':
-  '<form class="panel staff" id="fpersonal" novalidate><h3>Acceso del personal</h3><p class="notes">Empleado o administrador. La contraseña se revisa en el servidor.</p><label for="lu">Usuario</label><select id="lu"><option value="empleado">Empleado</option><option value="administrador">Administrador</option></select><label for="lp">Contraseña</label><input id="lp" type="password" autocomplete="current-password"><p style="margin-top:18px"><button class="btn" type="submit">Entrar</button></p></form>')+
+    '<label for="rc">Correo</label><input id="rc" type="'+(reg?'email':'text')+'" autocomplete="'+(reg?'email':'username')+'" autocapitalize="none"><label for="rp">Contraseña'+(reg?' (mínimo 6 caracteres)':'')+'</label><input id="rp" type="password" autocomplete="'+(reg?'new-password':'current-password')+'">'+
+    '<p style="margin-top:18px"><button class="btn gold" type="submit">'+(reg?'Crear cuenta':'Entrar')+'</button></p><p class="notes" style="margin-top:12px">'+(reg?'¿Ya tienes cuenta? <button type="button" class="link" data-cli="login">Inicia sesión</button>':'¿Eres cliente nuevo? <button type="button" class="link" data-cli="registro">Crea tu cuenta</button>')+'</p></form>')+
   '</div></section>'}
 
 function pasos(p){const ps=['Recibido','Preparando',p.entrega.tipo==='tienda'?'Listo para recoger':'Enviado','Entregado'],idx=ps.indexOf(p.estado);
@@ -341,7 +340,7 @@ function vBD(){const titulo=encabezado('Base de datos en la nube','Las coleccion
   '<p class="lead" style="font-size:15px">Montos en centavos enteros. Teléfonos y direcciones cifrados con AES-256. Contraseñas con scrypt. Sesiones firmadas que el servidor revisa en cada acción.</p><p style="margin-top:14px"><button class="btn line sm" data-act="reset">Reiniciar base de datos</button></p></div></div></section>'}
 
 // ---------- Acciones ----------
-function guardarSesion(d){ses={token:d.token,perfil:d.perfil};store.set('ambar-sesion',JSON.stringify(ses));misPedidos=pedidos=bitacora=resumenD=cols=null}
+function guardarSesion(d){modoCliente='login';ses={token:d.token,perfil:d.perfil};store.set('ambar-sesion',JSON.stringify(ses));misPedidos=pedidos=bitacora=resumenD=cols=null}
 async function confirmar(){const g=id=>(document.getElementById(id)?.value||'').trim(),pago=document.querySelector('[name=pago]:checked')?.value;
   const dir=entrega==='envio'?{calle:g('d1'),colonia:g('d2'),cp:g('d3'),ciudad:g('d4'),referencias:g('d5')}:null;
   if(dir&&(!dir.calle||!dir.colonia||!dir.ciudad))return toast('Completa la dirección de envío',true);if(dir&&!/^\d{5}$/.test(dir.cp))return toast('El código postal debe tener 5 dígitos',true);
@@ -389,7 +388,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id,v=x=>(document.getElementById(x)?.value||'').trim();
   if(id==='fcheck'&&!ocupado)confirmar();
   if(id==='fcliente'){try{const d=modoCliente==='registro'?await api('/registro',{method:'POST',body:JSON.stringify({nombre:v('rn'),telefono:v('rt'),correo:v('rc'),contrasena:document.getElementById('rp').value})}):await api('/login',{method:'POST',body:JSON.stringify({correo:v('rc'),contrasena:document.getElementById('rp').value})});
-    guardarSesion(d);toast('Bienvenida(o), '+d.perfil.nombre);location.hash='#'+(despues||'tienda');despues=null;render()}catch(err){toast(err.message,true)}}
+    guardarSesion(d);const r=d.perfil.rol;toast(r==='cliente'?'Bienvenida(o), '+d.perfil.nombre:'Sesión iniciada: '+(r==='admin'?'Administrador':'Empleado'));location.hash='#'+(r==='cliente'?(despues||'tienda'):RUTAS[r][0][0]);despues=null;render()}catch(err){toast(err.message,true)}}
   if(id==='fpersonal'){try{const d=await api('/login',{method:'POST',body:JSON.stringify({tipo:'personal',usuario:document.getElementById('lu').value,contrasena:document.getElementById('lp').value})});
     guardarSesion(d);toast('Sesión iniciada: '+(d.perfil.rol==='admin'?'Administrador':'Empleado'));location.hash='#'+RUTAS[d.perfil.rol][0][0];render()}catch(err){toast(err.message,true)}}});
 addEventListener('hashchange',()=>{if(vista()!=='carrito')ultimo=null;render();scrollTo(0,0)});
