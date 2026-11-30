@@ -120,6 +120,13 @@ td.nw{white-space:nowrap}
 .steps li.on{border-color:var(--goldBg);color:var(--ink);font-weight:600}
 .owe{color:var(--bad);font-weight:600}.paid{color:var(--ok);font-weight:600}
 @media(max-width:700px){.perks{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.prod .pic{background:#F4EEE6}
+.buy{flex-wrap:wrap}.buy select{flex:1 1 150px;width:auto;font-size:15px;padding:8px 10px}.buy .btn{flex:1 0 auto}
+.prod .pic img.foto{height:200px;width:100%;object-fit:contain;mix-blend-mode:multiply;align-self:center;margin-bottom:10px}
+.prod .pic .fb svg{height:190px;width:auto}
+.thumb{width:64px;height:80px;background:#F4EEE6;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.thumb img.foto{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.thumb .fb svg{height:70px;width:auto}
 footer{border-top:1px solid var(--line);margin-top:40px;padding:22px max(4vw,16px);text-align:center;font-size:13px;color:var(--soft)}
 @media(max-width:860px){.heroin,.cols{grid-template-columns:minmax(0,1fr)}.shelf{min-height:0;padding-top:10px}.heroin>div:first-child{padding-bottom:8px!important}.why{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}.lvl{grid-template-columns:90px minmax(0,1fr) 52px}.cloud span{display:none}}
@@ -159,6 +166,7 @@ function bottle(color,shape,s=1){
   '<g fill="'+esc(color)+'">'+body+'</g><g fill="url(#g'+s+')">'+body+'</g>'+
   '<rect x="40" y="104" width="40" height="18" rx="2" fill="#F6F0E8" opacity=".9"/><rect x="46" y="111" width="28" height="3" fill="#3B2140" opacity=".6"/></svg>'}
 
+function foto(p,k,cls){return '<img class="foto '+(cls||'')+'" src="/img/'+encodeURIComponent(p._id)+'.jpg" alt="'+esc(p.marca+' '+p.nombre)+'" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="fb" hidden>'+bottle(p.color,p.forma,k)+'</span>'}
 let productos=[],envioCfg={costo_centavos:9900,gratis_desde_centavos:150000},sucursal=null,panel=null,usuarios=[],cart=[],ultimo=null,rastreo=null,cargando=true,errorCarga='';
 try{cart=JSON.parse(localStorage.getItem('ambar-cart-v2'))||[]}catch(e){cart=[]}
 let genero='Todos',marca='Todas',buscar='',colTab='pedidos',bitFiltro='todas',pin=ss.get('ambar-pin'),usuario=ss.get('ambar-usr')||'elena.duena',ocupado=false,entrega='tienda';
@@ -188,7 +196,7 @@ function render(){const v=VISTAS.includes(vista())?vista():'tienda';
 
 function lista(){const q=buscar.trim().toLowerCase();return productos.filter(p=>(genero==='Todos'||p.genero===genero)&&(marca==='Todas'||p.marca===marca)&&(!q||(p.marca+' '+p.nombre+' '+p.familia+' '+p.notas.join(' ')).toLowerCase().includes(q)))}
 function tarjetas(){const l=lista();if(!l.length)return '<p class="empty">No encontramos perfumes con esos filtros.</p>';
-  return '<div class="grid">'+l.map((p,i)=>'<article class="prod"><div class="pic">'+(p.mas_vendido?'<span class="tag">Más vendido</span>':p.tester_disponible?'<span class="tag">Tester en tienda</span>':'')+bottle(p.color,p.forma,'p'+i)+'</div>'+
+  return '<div class="grid">'+l.map((p,i)=>'<article class="prod"><div class="pic">'+(p.mas_vendido?'<span class="tag">Más vendido</span>':p.tester_disponible?'<span class="tag">Tester en tienda</span>':'')+foto(p,'p'+i)+'</div>'+
     '<p class="fam">'+esc(p.marca)+'</p><h3>'+esc(p.nombre)+'</h3><p class="notes">'+esc(p.concentracion)+' · '+esc(p.genero)+' · '+esc(p.familia)+'</p><p class="notes">Notas: '+p.notas.map(esc).join(', ')+'</p>'+
     '<div class="buy"><select data-ml="'+esc(p._id)+'" aria-label="Presentación de '+esc(p.nombre)+'">'+p.variantes.map(v=>'<option value="'+v.ml+'"'+(v.stock?'':' disabled')+'>'+v.ml+' ml · '+money(v.precio_centavos)+(v.stock?'':' · agotado')+'</option>').join('')+'</select><button class="btn sm" data-add="'+esc(p._id)+'"'+(p.variantes.some(v=>v.stock)?'':' disabled')+'>Agregar</button></div>'+
     '<p class="stock'+(p.variantes.some(v=>v.stock<=3)?' low':'')+'">Disponibles: '+p.variantes.map(v=>v.ml+' ml: '+v.stock).join(' · ')+'</p></article>').join('')+'</div>'}
@@ -207,7 +215,7 @@ function vCarrito(){if(ultimo)return vListo();
   if(!cart.length)return '<section class="wrap sec"><h2>Tu carrito</h2><p class="empty">Todavía no agregas perfumes. <a href="#tienda">Ver el catálogo</a></p></section>';
   const sub=subtotal(),env=costoEnvio();
   return '<section class="wrap sec"><h2>Tu carrito</h2><div class="cols"><div class="panel">'+cart.map((i,k)=>{const p=prod(i.producto_id);
-    return '<div class="item">'+bottle(p.color,p.forma,'c'+k)+'<div><span class="fam">'+esc(p.marca)+'</span><br><b>'+esc(p.nombre)+'</b><br><span class="notes">'+esc(p.concentracion)+' · '+i.ml+' ml</span></div><div style="text-align:right"><div class="price" style="font-size:22px">'+money(precioItem(i)*i.cantidad)+'</div><div class="qty"><button data-q="'+k+'|-1" aria-label="Quitar uno">−</button><span>'+i.cantidad+'</span><button data-q="'+k+'|1" aria-label="Agregar uno">+</button></div></div></div>'}).join('')+
+    return '<div class="item"><div class="thumb">'+foto(p,'c'+k)+'</div><div><span class="fam">'+esc(p.marca)+'</span><br><b>'+esc(p.nombre)+'</b><br><span class="notes">'+esc(p.concentracion)+' · '+i.ml+' ml</span></div><div style="text-align:right"><div class="price" style="font-size:22px">'+money(precioItem(i)*i.cantidad)+'</div><div class="qty"><button data-q="'+k+'|-1" aria-label="Quitar uno">−</button><span>'+i.cantidad+'</span><button data-q="'+k+'|1" aria-label="Agregar uno">+</button></div></div></div>'}).join('')+
   '<div class="tot"><span>Subtotal</span><span class="money">'+money(sub)+'</span></div><div class="tot" style="margin-top:6px"><span>Envío</span><span class="money">'+(entrega==='tienda'?'Recoges en tienda · $0':env?money(env):'Gratis')+'</span></div><div class="tot"><span>Total</span><b class="price">'+money(sub+env)+'</b></div>'+
   (entrega==='envio'&&env?'<p class="notes" style="margin-top:6px">Te faltan '+money(envioCfg.gratis_desde_centavos-sub)+' para envío gratis.</p>':'')+'<p class="notes" style="margin-top:8px">El servidor vuelve a calcular el total con los precios guardados en la base de datos.</p></div>'+
   '<form class="panel" id="fcheck" novalidate><h3>Completa tu pedido</h3><label for="cn">Nombre completo</label><input id="cn" autocomplete="name"><div class="two"><div><label for="ct">Teléfono (10 dígitos)</label><input id="ct" inputmode="tel" autocomplete="tel"></div><div><label for="ce">Correo (opcional)</label><input id="ce" type="email" autocomplete="email"></div></div>'+
