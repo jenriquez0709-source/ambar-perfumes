@@ -90,7 +90,7 @@ const SUCURSAL = { nombre: 'Ámbar · Sucursal Centro', direccion: 'Av. Madero 4
 const PAGOS = { tienda: ['pago_en_tienda', 'transferencia'], envio: ['contra_entrega', 'transferencia'] };
 const ESTADOS = ['Recibido', 'Preparando', 'Listo para recoger', 'Enviado', 'Entregado', 'Cancelado'];
 // Personal: cada rol tiene su propia contraseña (variables de entorno en Netlify).
-const USUARIOS = [['administrador', 'Administrador', 'admin'], ['empleado', 'Empleado', 'empleado']];
+const USUARIOS = [['administrador', 'Administrador', 'admin', 'administrador@ambar.mx'], ['empleado', 'Empleado', 'empleado', 'empleado@ambar.mx']];
 const PASS_DE = { admin: () => process.env.ADMIN_PIN, empleado: () => process.env.EMPLEADO_PASS };
 
 // Regla en la propia base de datos: MongoDB rechaza pedidos que no cumplan este esquema.
@@ -123,7 +123,7 @@ async function sembrar(db) {
   }
   await db.createCollection('pedidos', { validator: ESQUEMA_PEDIDOS, validationAction: 'error' });
   await db.collection('productos').insertMany(PRODUCTOS);
-  await db.collection('usuarios').insertMany(USUARIOS.map(([_id, nombre, rol]) => ({ _id, nombre, rol, contrasena: hashPass(PASS_DE[rol]() || 'sin-configurar') })));
+  await db.collection('usuarios').insertMany(USUARIOS.map(([_id, nombre, rol, correo]) => ({ _id, nombre, rol, correo, contrasena: hashPass(PASS_DE[rol]() || 'sin-configurar') })));
   await db.collection('contadores').insertMany([
     { _id: 'pedidos', anio: new Date().getFullYear(), prefijo: 'AMB', ultimo: 0 },
     { _id: 'clientes', ultimo: 0 },
@@ -150,6 +150,7 @@ async function registrar(db, body) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) throw new Rechazo('Escribe un correo válido');
   if (tel.length !== 10) throw new Rechazo('El teléfono debe tener 10 dígitos');
   if (pass.length < 6) throw new Rechazo('La contraseña debe tener al menos 6 caracteres');
+  if (USUARIOS.some(u => u[3] === correo) || correo.endsWith('@ambar.mx')) throw new Rechazo('Ese correo es del personal de la tienda');
   if (await db.collection('clientes').findOne({ correo })) throw new Rechazo('Ya existe una cuenta con ese correo. Inicia sesión.', 409);
   if (await db.collection('clientes').findOne({ huella_telefono: huella(tel) })) throw new Rechazo('Ya existe una cuenta con ese teléfono', 409);
   const n = await db.collection('contadores').findOneAndUpdate({ _id: 'clientes' }, { $inc: { ultimo: 1 } }, { returnDocument: 'after', upsert: true });
@@ -159,15 +160,16 @@ async function registrar(db, body) {
   return { token: crearToken(perfilCliente(c), 24 * 30), perfil: perfilCliente(c) };
 }
 async function login(db, body) {
-  if (body.tipo === 'personal') {
-    const u = USUARIOS.find(x => x[0] === body.usuario);
-    const esperada = u && PASS_DE[u[2]]();
-    if (!u || !esperada || !iguales(body.contrasena || '', esperada)) throw new Rechazo('Usuario o contraseña incorrectos', 401);
+  // Un solo formulario: el servidor reconoce si el correo es del personal o de un cliente.
+  const correo = txt(body.correo || body.usuario, 120).toLowerCase();
+  const u = USUARIOS.find(x => x[0] === correo || x[3] === correo);
+  if (u) {
+    const esperada = PASS_DE[u[2]]();
+    if (!esperada || !iguales(body.contrasena || '', esperada)) throw new Rechazo('Correo o contraseña incorrectos', 401);
     const perfil = { rol: u[2], id: u[0], nombre: u[1] };
     await log(db, undefined, u[0], 'usuarios', 'login', u[0], 'Inicio de sesión (' + (u[2] === 'admin' ? 'administrador' : 'empleado') + ')');
     return { token: crearToken(perfil, 10), perfil };
   }
-  const correo = txt(body.correo, 120).toLowerCase();
   const c = await db.collection('clientes').findOne({ correo });
   if (!c || !verificarPass(body.contrasena, c.contrasena)) throw new Rechazo('Correo o contraseña incorrectos', 401);
   return { token: crearToken(perfilCliente(c), 24 * 30), perfil: perfilCliente(c) };
