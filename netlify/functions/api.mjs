@@ -294,6 +294,26 @@ async function cancelarPorCliente(db, client, ses, id) {
   } finally { await session.endSession(); }
 }
 
+// Eliminación: el cliente borra su propia cuenta (deleteOne en clientes).
+// Sus pedidos anteriores se conservan para la contabilidad, pero sin nombre ni teléfono.
+async function eliminarCuenta(db, client, ses, body) {
+  const c = await db.collection('clientes').findOne({ _id: ses.id });
+  if (!c) throw new Rechazo('La cuenta ya no existe', 404);
+  if (!verificarPass(body?.contrasena || '', c.contrasena)) throw new Rechazo('La contraseña no es correcta', 403);
+  const suyos = await db.collection('pedidos').find({ cliente_id: c._id }).toArray();
+  const enCurso = suyos.filter(p => !['Entregado', 'Cancelado'].includes(p.estado)).length;
+  if (enCurso) throw new Rechazo('Tienes ' + enCurso + ' pedido(s) en curso. Cancélalos o espera a que se entreguen antes de eliminar tu cuenta.');
+  const session = client.startSession();
+  try {
+    await session.withTransaction(async () => {
+      if (suyos.length) await db.collection('pedidos').updateMany({ cliente_id: c._id }, { $set: { cliente_nombre: 'Cliente eliminado', cliente_eliminado: true }, $unset: { telefono_cifrado: '' } }, { session });
+      const r = await db.collection('clientes').deleteOne({ _id: c._id }, { session });
+      if (!r.deletedCount) throw new Rechazo('No se pudo eliminar la cuenta', 409);
+      await log(db, session, c._id, 'clientes', 'delete', c._id, 'Cuenta eliminada por el cliente' + (suyos.length ? ' · ' + suyos.length + ' pedido(s) anonimizados' : ''));
+    });
+  } finally { await session.endSession(); }
+}
+
 // Solo el administrador cambia precios y existencias.
 async function editarProducto(db, usuario, id, body) {
   const ml = Number(body.ml);
@@ -370,6 +390,7 @@ export default async (req) => {
 
     // Cliente
     if (m === 'POST' && r0 === 'pedidos' && ruta.length === 1) { const s = exigir(req, 'cliente'); return json(await crearPedido(db, client, s, await req.json()), 201); }
+    if (m === 'DELETE' && r0 === 'mi-cuenta') { const s = exigir(req, 'cliente'); await eliminarCuenta(db, client, s, await req.json().catch(() => ({}))); return json({ ok: true }); }
     if (m === 'POST' && r0 === 'mis-pedidos' && ruta[2] === 'cancelar') { const s = exigir(req, 'cliente'); await cancelarPorCliente(db, client, s, ruta[1]); return json({ ok: true }); }
     if (m === 'GET' && r0 === 'mis-pedidos') { const s = exigir(req, 'cliente'); const l = await db.collection('pedidos').find({ cliente_id: s.id }).sort({ creado: -1 }).toArray(); return json(l.map(vistaCliente)); }
 
