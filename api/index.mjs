@@ -13,3 +13,4 @@ async function conRuta(req) {
 export async function GET(req) { return manejar(await conRuta(req)); }
 export async function POST(req) { return manejar(await conRuta(req)); }
 export async function PATCH(req) { return manejar(await conRuta(req)); }
+export async function DELETE(req) { return manejar(await conRuta(req)); }
