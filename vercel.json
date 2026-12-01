@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/:ruta*",
+      "destination": "/api/index?ruta=:ruta*"
+    }
+  ]
+}
