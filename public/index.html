@@ -218,7 +218,7 @@ function salir(vencida){ses=null;store.del('ambar-sesion');misPedidos=pedidos=bi
 // ---------- Rutas por rol ----------
 const RUTAS={
   visitante:[['tienda','Tienda'],['carrito','Carrito'],['entrar','Iniciar sesión']],
-  cliente:[['tienda','Tienda'],['carrito','Carrito'],['mis-pedidos','Mis pedidos']],
+  cliente:[['tienda','Tienda'],['carrito','Carrito'],['mis-pedidos','Mis pedidos'],['mi-cuenta','Mi cuenta']],
   empleado:[['pedidos','Pedidos'],['inventario','Inventario'],['bitacora','Mi bitácora']],
   admin:[['resumen','Resumen'],['pedidos','Pedidos'],['inventario','Inventario'],['bitacora','Bitácora'],['bd','Base de datos']]};
 const ROL_TXT={cliente:'Cliente',empleado:'Empleado',admin:'Administrador'};
@@ -229,7 +229,7 @@ function cabecera(){const r=rol(),v=vista();document.getElementById('bar').datas
   (ses?'<span class="quien"><span class="rolchip">'+esc(ROL_TXT[r])+'</span>'+(r==='cliente'?esc(ses.perfil.nombre):'')+'</span><button class="btn sm line salir" data-act="salir">Salir</button>':'');
   document.getElementById('logo').innerHTML='Ámbar <i>'+(r==='empleado'?'mostrador':r==='admin'?'administrador':'perfumería')+'</i>'}
 function render(){const v=vista();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);cabecera();
-  const V={tienda:vTienda,carrito:vCarrito,entrar:vEntrar,'mis-pedidos':vMisPedidos,pedidos:vPedidos,inventario:vInventario,bitacora:vBitacora,resumen:vResumen,bd:vBD};
+  const V={tienda:vTienda,carrito:vCarrito,entrar:vEntrar,'mis-pedidos':vMisPedidos,'mi-cuenta':vMiCuenta,pedidos:vPedidos,inventario:vInventario,bitacora:vBitacora,resumen:vResumen,bd:vBD};
   document.getElementById('main').innerHTML=V[v]();cargarVista(v)}
 function cargarVista(v){
   if(v==='mis-pedidos'&&misPedidos===null){misPedidos='cargando';api('/mis-pedidos').then(d=>{misPedidos=d;render()}).catch(e=>{misPedidos=[];toast(e.message,true)})}
@@ -298,8 +298,8 @@ function pasos(p){const ps=['Recibido','Preparando',p.entrega.tipo==='tienda'?'L
 function vMisPedidos(){if(misPedidos==='cargando'||misPedidos===null)return '<section class="wrap sec"><h2>Mis pedidos</h2>'+cargandoTxt()+'</section>';
   return '<section class="wrap sec"><h2>Mis pedidos</h2>'+(misPedidos.length?misPedidos.map(p=>'<div class="panel" style="margin-top:18px"><div class="row2"><div><p class="fam">'+esc(p._id)+' · '+esc(fecha(p.creado))+'</p><h3>'+esc(p.estado)+'</h3></div><p class="price">'+money(p.total_centavos)+'</p></div>'+pasos(p)+
     '<p class="notes">'+p.items.map(i=>esc(i.marca)+' '+esc(i.nombre)+' '+i.ml+' ml ×'+i.cantidad).join(' · ')+'</p><p class="notes">'+(p.entrega.tipo==='tienda'?'Recoger en '+esc(p.entrega.sucursal.nombre)+', '+esc(p.entrega.sucursal.direccion)+'. '+esc(p.entrega.sucursal.horario)+'.':'Envío a domicilio'+(p.envio_centavos?' ('+money(p.envio_centavos)+')':' (gratis)')+'.')+' '+esc(PAGO_TXT[p.pago.metodo])+(p.saldo_centavos?' · pendiente de pago':' · pagado')+'</p>'+(['Recibido','Preparando'].includes(p.estado)?'<p style="margin-top:12px"><button class="btn sm line cancelar" data-cancelar="'+esc(p._id)+'">Cancelar pedido</button></p>':'')+'</div>').join(''):'<p class="empty">Aún no tienes pedidos. <a href="#tienda">Ir a la tienda</a></p>')+
-  '<p style="margin-top:18px"><button class="btn sm line" data-act="recargar-mis">Actualizar</button></p>'+
-  '<div class="panel cuenta" style="margin-top:32px"><h3>Mi cuenta</h3><p class="notes">'+esc(ses.perfil.nombre)+' · '+esc(ses.perfil.correo||'')+'</p>'+
+  '<p style="margin-top:18px"><button class="btn sm line" data-act="recargar-mis">Actualizar</button></p></section>'}
+function vMiCuenta(){return '<section class="wrap sec"><h2>Mi cuenta</h2><div class="panel cuenta" style="margin-top:20px"><h3>Mis datos</h3><p class="notes">'+esc(ses.perfil.nombre)+' · '+esc(ses.perfil.correo||'')+'</p>'+
   (borrarCuenta?'<form id="fborrar" novalidate><p class="lead" style="font-size:15px;margin-top:10px">Se eliminará tu cuenta y tus datos personales. Tus pedidos anteriores quedan en la tienda sin tu nombre ni teléfono. Esta acción no se puede deshacer.</p><label for="bp">Escribe tu contraseña para confirmar</label><input id="bp" type="password" autocomplete="current-password" style="max-width:360px"><p style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn cancelar-cta" type="submit">Eliminar mi cuenta definitivamente</button><button class="btn line" type="button" data-act="no-borrar">No, conservarla</button></p></form>':
   '<p style="margin-top:12px"><button class="btn sm line cancelar" data-act="borrar-cuenta">Eliminar mi cuenta</button></p>')+'</div></section>'}
 
