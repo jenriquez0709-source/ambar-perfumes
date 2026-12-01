@@ -119,6 +119,7 @@ td.nw{white-space:nowrap}
 .steps li{border-top:4px solid var(--line);padding-top:8px;font-size:14px;color:var(--soft)}
 .steps li.on{border-color:var(--goldBg);color:var(--ink);font-weight:600}
 .owe{color:var(--bad);font-weight:600}
+.heroin{grid-template-columns:minmax(0,1fr)}.heroin h1,.heroin p{max-width:760px}
 .btn.cancelar{color:var(--bad);border-color:var(--bad)}.paid{color:var(--ok);font-weight:600}
 @media(max-width:700px){.perks{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .prod .pic{background:#F4EEE6}
@@ -253,7 +254,7 @@ function tarjetas(){const l=lista();if(!l.length)return '<p class="empty">No enc
 function vTienda(){const generos=['Todos','Mujer','Hombre','Unisex'],marcas=['Todas',...[...new Set(productos.map(p=>p.marca))].sort()];
   const hero=productos.length?productos.slice(0,5):[{color:'#1F3A5F',forma:'rect'},{color:'#E3B85C',forma:'round'},{color:'#3C4F6B',forma:'tall'},{color:'#2A2342',forma:'facet'},{color:'#D9A3B5',forma:'round'}];
   return '<section class="hero"><div class="heroin"><div style="padding-bottom:clamp(28px,5vw,64px)">'+(ses?'<p class="hola">Hola, '+esc(ses.perfil.nombre)+'</p>':'')+'<h1>Tus perfumes favoritos, <i>originales</i></h1><p>Chanel, Dior, Carolina Herrera, Versace y más. Pide en línea y recíbelo en casa, o recógelo en nuestra tienda.</p><button class="btn gold" data-act="vercat">Ver perfumes</button></div>'+
-  '<div class="shelf">'+hero.map((p,i)=>bottle(p.color,p.forma,'h'+i)).join('')+'</div></div></section>'+
+  '</div></section>'+
   '<section class="wrap" style="padding-top:22px"><div class="perks"><div><b>Envío a domicilio</b><span>'+money(envioCfg.costo_centavos)+', gratis desde '+money(envioCfg.gratis_desde_centavos)+'</span></div><div><b>Recoge en tienda</b><span>'+esc(sucursal?sucursal.nombre:'Sucursal Centro')+', sin costo</span></div><div><b>Sigue tu pedido</b><span>'+(ses?'En "Mis pedidos"':'Crea tu cuenta y revisa tus pedidos')+'</span></div></div></section>'+
   '<section class="wrap sec" id="catalogo"><h2>Catálogo</h2><p class="lead">Perfumes originales de las mejores marcas, con existencias en tiempo real.</p>'+
   (cargando?cargandoTxt('Cargando el catálogo…'):errorCarga?'<p class="empty">No se pudo leer la base de datos: '+esc(errorCarga)+'. <button class="btn sm line" data-act="recargar">Reintentar</button></p>':
