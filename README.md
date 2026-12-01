@@ -3,6 +3,8 @@
 Tienda en línea de perfumes de marca (Chanel, Dior, Carolina Herrera, Versace…) con base de datos **no relacional (NoSQL) en la nube**: MongoDB Atlas.
 El cliente arma su carrito y elige **envío a domicilio** o **recoger en tienda**, y después puede **rastrear su pedido** con su folio y teléfono.
 Precios de ejemplo para un proyecto escolar; las marcas pertenecen a sus dueños.
+
+**Publicación:** el proyecto funciona en Vercel (`api/index.mjs` + `vercel.json`) y en Netlify (`netlify/functions/api.mjs` + `netlify.toml`). Ambos usan el mismo código del servidor y las mismas variables de entorno.
 La página se publica en Netlify, y un servidor (Netlify Function) es el único que habla con la base de datos.
 
 ```
