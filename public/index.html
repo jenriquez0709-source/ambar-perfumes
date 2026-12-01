@@ -120,7 +120,9 @@ td.nw{white-space:nowrap}
 .steps li.on{border-color:var(--goldBg);color:var(--ink);font-weight:600}
 .owe{color:var(--bad);font-weight:600}
 .heroin{grid-template-columns:minmax(0,1fr)}.heroin h1,.heroin p{max-width:760px}
-.btn.cancelar{color:var(--bad);border-color:var(--bad)}.paid{color:var(--ok);font-weight:600}
+.btn.cancelar{color:var(--bad);border-color:var(--bad)}
+.btn.cancelar-cta{background:#A23B3B;color:#fff}
+.panel.cuenta{border-top:3px solid var(--line)}.paid{color:var(--ok);font-weight:600}
 @media(max-width:700px){.perks{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .prod .pic{background:#F4EEE6}
 .buy{flex-wrap:wrap}.buy select{flex:1 1 150px;width:auto;font-size:15px;padding:8px 10px}.buy .btn{flex:1 0 auto}
@@ -201,7 +203,7 @@ const rol=()=>ses?ses.perfil.rol:'visitante';
 let productos=[],envioCfg={costo_centavos:9900,gratis_desde_centavos:150000},sucursal=null,cart=[],ultimo=null,cargando=true,errorCarga='';
 try{cart=JSON.parse(store.get('ambar-cart-v2'))||[]}catch(e){cart=[]}
 let genero='Todos',marca='Todas',buscar='',entrega='tienda',ocupado=false,despues=null,modoEntrar='cliente',modoCliente='login';
-let misPedidos=null,pedidos=null,filtroEstado='Activos',bitacora=null,bitCol='todas',resumenD=null,cols=null,colTab='pedidos';
+let borrarCuenta=false,misPedidos=null,pedidos=null,filtroEstado='Activos',bitacora=null,bitCol='todas',resumenD=null,cols=null,colTab='pedidos';
 const saveCart=()=>store.set('ambar-cart-v2',JSON.stringify(cart));
 
 async function api(path,opt={}){const h={'content-type':'application/json'};if(ses)h.authorization='Bearer '+ses.token;
@@ -296,7 +298,10 @@ function pasos(p){const ps=['Recibido','Preparando',p.entrega.tipo==='tienda'?'L
 function vMisPedidos(){if(misPedidos==='cargando'||misPedidos===null)return '<section class="wrap sec"><h2>Mis pedidos</h2>'+cargandoTxt()+'</section>';
   return '<section class="wrap sec"><h2>Mis pedidos</h2><p class="lead">Aquí ves en qué va cada pedido. Se actualiza cuando la tienda cambia su estado.</p>'+(misPedidos.length?misPedidos.map(p=>'<div class="panel" style="margin-top:18px"><div class="row2"><div><p class="fam">'+esc(p._id)+' · '+esc(fecha(p.creado))+'</p><h3>'+esc(p.estado)+'</h3></div><p class="price">'+money(p.total_centavos)+'</p></div>'+pasos(p)+
     '<p class="notes">'+p.items.map(i=>esc(i.marca)+' '+esc(i.nombre)+' '+i.ml+' ml ×'+i.cantidad).join(' · ')+'</p><p class="notes">'+(p.entrega.tipo==='tienda'?'Recoger en '+esc(p.entrega.sucursal.nombre)+', '+esc(p.entrega.sucursal.direccion)+'. '+esc(p.entrega.sucursal.horario)+'.':'Envío a domicilio'+(p.envio_centavos?' ('+money(p.envio_centavos)+')':' (gratis)')+'.')+' '+esc(PAGO_TXT[p.pago.metodo])+(p.saldo_centavos?' · pendiente de pago':' · pagado')+'</p>'+(['Recibido','Preparando'].includes(p.estado)?'<p style="margin-top:12px"><button class="btn sm line cancelar" data-cancelar="'+esc(p._id)+'">Cancelar pedido</button></p>':'')+'</div>').join(''):'<p class="empty">Aún no tienes pedidos. <a href="#tienda">Ir a la tienda</a></p>')+
-  '<p style="margin-top:18px"><button class="btn sm line" data-act="recargar-mis">Actualizar</button></p></section>'}
+  '<p style="margin-top:18px"><button class="btn sm line" data-act="recargar-mis">Actualizar</button></p>'+
+  '<div class="panel cuenta" style="margin-top:32px"><h3>Mi cuenta</h3><p class="notes">'+esc(ses.perfil.nombre)+' · '+esc(ses.perfil.correo||'')+'</p>'+
+  (borrarCuenta?'<form id="fborrar" novalidate><p class="lead" style="font-size:15px;margin-top:10px">Se eliminará tu cuenta y tus datos personales. Tus pedidos anteriores quedan en la tienda sin tu nombre ni teléfono. Esta acción no se puede deshacer.</p><label for="bp">Escribe tu contraseña para confirmar</label><input id="bp" type="password" autocomplete="current-password" style="max-width:360px"><p style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn cancelar-cta" type="submit">Eliminar mi cuenta definitivamente</button><button class="btn line" type="button" data-act="no-borrar">No, conservarla</button></p></form>':
+  '<p style="margin-top:12px"><button class="btn sm line cancelar" data-act="borrar-cuenta">Eliminar mi cuenta</button></p>')+'</div></section>'}
 
 // ---------- Empleado y administrador ----------
 const encabezado=(t,sub,extra)=>'<div class="row2"><div><h2>'+t+'</h2><p class="lead">'+sub+'</p></div>'+(extra||'')+'</div>';
@@ -371,6 +376,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
     accion(()=>api('/productos/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({ml:+ml,precio_centavos:precio,stock})}),'Inventario actualizado',()=>{cargarTienda();bitacora=null;resumenD=null});return}
   const a=t.dataset.act;
   if(a==='salir'){salir();return}
+  if(a==='borrar-cuenta'){borrarCuenta=true;render();document.getElementById('bp')?.focus();return}
+  if(a==='no-borrar'){borrarCuenta=false;render();return}
   if(a==='vercat'){document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});return}
   if(a==='seguir'){ultimo=null;location.hash='#tienda';return}
   if(a==='entrar-comprar'||a==='crear-comprar'){despues='carrito';modoEntrar='cliente';modoCliente=a==='crear-comprar'?'registro':'login';location.hash='#entrar';return}
@@ -390,6 +397,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.est){const id=t.dataset.est;accion(()=>api('/pedidos/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({estado:t.value,version:+t.dataset.ver})}),'Estado actualizado',recPedidos)}});
 document.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id,v=x=>(document.getElementById(x)?.value||'').trim();
   if(id==='fcheck'&&!ocupado)confirmar();
+  if(id==='fborrar'){try{await api('/mi-cuenta',{method:'DELETE',body:JSON.stringify({contrasena:document.getElementById('bp').value})});borrarCuenta=false;cart=[];saveCart();salir();toast('Tu cuenta fue eliminada')}catch(err){toast(err.message,true)}}
   if(id==='fcliente'){try{const d=modoCliente==='registro'?await api('/registro',{method:'POST',body:JSON.stringify({nombre:v('rn'),telefono:v('rt'),correo:v('rc'),contrasena:document.getElementById('rp').value})}):await api('/login',{method:'POST',body:JSON.stringify({correo:v('rc'),contrasena:document.getElementById('rp').value})});
     guardarSesion(d);const r=d.perfil.rol;toast(r==='cliente'?'Bienvenida(o), '+d.perfil.nombre:'Sesión iniciada: '+(r==='admin'?'Administrador':'Empleado'));location.hash='#'+(r==='cliente'?(despues||'tienda'):RUTAS[r][0][0]);despues=null;render()}catch(err){toast(err.message,true)}}
   if(id==='fpersonal'){try{const d=await api('/login',{method:'POST',body:JSON.stringify({tipo:'personal',usuario:document.getElementById('lu').value,contrasena:document.getElementById('lp').value})});
