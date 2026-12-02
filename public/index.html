@@ -319,7 +319,7 @@ function vPedidos(){const titulo=encabezado('Pedidos en línea','','<button clas
     '<td><select data-est="'+esc(p._id)+'" data-ver="'+Number(p.version)+'" aria-label="Estado de '+esc(p._id)+'"'+(p.estado==='Cancelado'||p.estado==='Entregado'?' disabled':'')+'>'+estadosPara(p).map(e=>'<option'+(e===p.estado?' selected':'')+'>'+e+'</option>').join('')+'</select></td></tr>'}).join('')+'</tbody></table>':'<p class="empty">No hay pedidos en esta lista.</p>')+'</div></section>'}
 
 function vInventario(){const adm=rol()==='admin';
-  const titulo=encabezado('Inventario',adm?'':'Consulta existencias y precios. <span class="rolchip">Solo lectura</span>');
+  const titulo=encabezado('Inventario','');
   if(cargando)return '<section class="wrap sec">'+titulo+cargandoTxt()+'</section>';
   return '<section class="wrap sec">'+titulo+'<div class="panel"><table class="stack inv"><thead><tr><th>Perfume</th><th>Presentación</th><th>Precio</th><th>Existencias</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+
   productos.flatMap(p=>p.variantes.map(v=>'<tr><td><div class="invp"><div class="thumb sm">'+foto(p,'i'+p._id+v.ml)+'</div><div><span class="fam">'+esc(p.marca)+'</span><br><b>'+esc(p.nombre)+'</b></div></div></td><td>'+v.ml+' ml</td>'+
@@ -327,7 +327,7 @@ function vInventario(){const adm=rol()==='admin';
     '<td class="nw">'+money(v.precio_centavos)+'</td><td class="'+(v.stock<=3?'owe':'')+'">'+v.stock+(v.stock<=3?' · pocas':'')+'</td>')+'</tr>')).join('')+'</tbody></table></div></section>'}
 
 function vBitacora(){const adm=rol()==='admin';
-  const titulo=encabezado(adm?'Bitácora':'Mi bitácora',adm?'':'Solo ves tus propios movimientos. La bitácora completa solo la ve el administrador.','<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">'+(adm?'<div style="min-width:180px"><label for="bf">Colección</label><select id="bf">'+['todas','pedidos','productos','clientes','usuarios'].map(c=>'<option'+(c===bitCol?' selected':'')+'>'+c+'</option>').join('')+'</select></div>':'')+'<button class="btn sm line" data-act="recargar-bit">Actualizar</button></div>');
+  const titulo=encabezado(adm?'Bitácora':'Mi bitácora','','<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">'+(adm?'<div style="min-width:180px"><label for="bf">Colección</label><select id="bf">'+['todas','pedidos','productos','clientes','usuarios'].map(c=>'<option'+(c===bitCol?' selected':'')+'>'+c+'</option>').join('')+'</select></div>':'')+'<button class="btn sm line" data-act="recargar-bit">Actualizar</button></div>');
   if(bitacora==='cargando'||bitacora===null)return '<section class="wrap sec">'+titulo+cargandoTxt()+'</section>';
   const l=bitacora.filter(b=>bitCol==='todas'||b.coleccion===bitCol);
   return '<section class="wrap sec">'+titulo+'<div class="panel">'+(l.length?'<table class="stack"><thead><tr><th>Fecha y hora</th>'+(adm?'<th>Usuario</th>':'')+'<th>Colección</th><th>Acción</th><th>Documento</th><th>Cambio</th></tr></thead><tbody>'+l.map(b=>'<tr><td class="nw">'+esc(b.fecha_texto)+'</td>'+(adm?'<td>'+esc(b.usuario)+'</td>':'')+'<td>'+esc(b.coleccion)+'</td><td><span class="op '+esc(b.accion)+'">'+esc(b.accion)+'</span></td><td class="nw">'+esc(b.documento)+'</td><td class="diff">'+esc(b.cambios)+'</td></tr>').join('')+'</tbody></table>':'<p class="empty">Todavía no hay movimientos.</p>')+'</div></section>'}
